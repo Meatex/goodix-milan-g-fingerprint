@@ -107,12 +107,15 @@ def main():
     print(f"\n  min={lo} max={hi} spread={hi - lo}")
 
     print("\n== verdict ==")
-    if len(frames) > 1:
-        print("  MULTIPLE DISTINCT FRAMES - the sensor reacts to something")
+    # The first read after reset is routinely all-zero (documented wake quirk).
+    # Counting it as a distinct frame would fake a positive result.
+    real = {h for h in frames if any(bytes.fromhex(h))}
+    if len(real) > 1:
+        print(f"  {len(real)} DISTINCT NON-EMPTY FRAMES - the sensor reacts to something")
     elif hi - lo > max(5, lo * 0.2):
-        print("  frame constant but interrupt rate varied - finger detected on the IRQ line only")
+        print("  frame constant but interrupt rate varied - finger seen on the IRQ line only")
     else:
-        print("  completely static: no reaction to touch at this read length")
+        print("  completely static: no reaction to touch, even at 9600-byte reads")
 
     g.set_values(rst_fd, mask=1, bits=0)
     for fd in (spi_fd, int_fd, rst_fd, chip_fd):
