@@ -91,6 +91,39 @@ def read16(fd, addr, speed_hz=DEFAULT_SPEED_HZ):
     return (data[0] << 8) | data[1]
 
 
+def write16(fd, addr, value, speed_hz=DEFAULT_SPEED_HZ):
+    """gfspi.dll 0x18000f320: single 7-byte frame, one CS assertion.
+
+        F0 | addr_hi | addr_lo | 00 01 | val_hi | val_lo
+
+    Bytes 3-4 are a big-endian count of 16-bit registers, which the driver
+    fixes at 1 here. Note the read path's address frame is only 3 bytes and
+    carries no count, so the two frame shapes genuinely differ.
+    """
+    frame = bytes(
+        [
+            WRITE_FLAG,
+            (addr >> 8) & 0xFF,
+            addr & 0xFF,
+            0x00,
+            0x01,
+            (value >> 8) & 0xFF,
+            value & 0xFF,
+        ]
+    )
+    spi_message(fd, [(frame, 0)], speed_hz)
+
+
+def write_regs(fd, addr, values, speed_hz=DEFAULT_SPEED_HZ):
+    """Same frame with a count > 1, writing consecutive 16-bit registers."""
+    count = len(values)
+    frame = bytearray([WRITE_FLAG, (addr >> 8) & 0xFF, addr & 0xFF])
+    frame += struct.pack(">H", count)
+    for v in values:
+        frame += struct.pack(">H", v)
+    spi_message(fd, [(bytes(frame), 0)], speed_hz)
+
+
 def read_combined(fd, addr, length, speed_hz=DEFAULT_SPEED_HZ):
     """Variant: address frame and read frame inside one CS assertion."""
     frame = bytes([WRITE_FLAG, (addr >> 8) & 0xFF, addr & 0xFF])
