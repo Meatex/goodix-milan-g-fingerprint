@@ -31,6 +31,8 @@ DEFAULT_SPEED_HZ = 4_800_000
 def _ioc(direction, nr, size):
     return (direction << 30) | (size << 16) | (SPI_IOC_MAGIC << 8) | nr
 
+# The complete command-byte alphabet emitted by gfspi.dll via 0x18000f2e4.
+KNOWN_COMMANDS = frozenset({0xA1, 0xC0, 0xC1, 0xC2, 0xC8, 0xCA})
 
 SPI_IOC_WR_MODE = _ioc(IOC_WRITE, 1, 1)
 SPI_IOC_RD_MAX_SPEED_HZ = _ioc(IOC_READ, 4, 4)
@@ -53,7 +55,16 @@ class SpiIocTransfer(ctypes.Structure):
 
 
 def spi_message(fd, segments, speed_hz=DEFAULT_SPEED_HZ):
-    """segments: list of (tx_bytes|None, rx_len). One CS assertion for all."""
+    """segments: list of (tx_bytes|None, rx_len). One CS assertion for all.
+
+    A segment is either transmit-only (tx, 0) or receive-only (None, n); the
+    driver only ever needs those, since it uses IOCTL_SPB_EXECUTE_SEQUENCE and
+    never SPB full duplex. Passing both is rejected rather than silently
+    sizing the receive buffer from the transmit length.
+    """
+    for tx, rx_len in segments:
+        if tx is not None and rx_len:
+            raise ValueError("full-duplex segments are not supported; split them")
     n = len(segments)
     arr = (SpiIocTransfer * n)()
     keepalive = []
@@ -96,9 +107,10 @@ def write16(fd, addr, value, speed_hz=DEFAULT_SPEED_HZ):
 
         F0 | addr_hi | addr_lo | 00 01 | val_hi | val_lo
 
-    Bytes 3-4 are a big-endian count of 16-bit registers, which the driver
-    fixes at 1 here. Note the read path's address frame is only 3 bytes and
-    carries no count, so the two frame shapes genuinely differ.
+    Bytes 3-4 are the literal 0x00 0x01 the driver always emits. Their meaning
+    is UNPROVEN (audit docs/protocol-audit.md section 5): plausibly a count of
+    16-bit registers, but the field is hard-coded at 0x18000f37b and never
+    parameterised, so no multi-register write helper is offered here.
     """
     frame = bytes(
         [
@@ -114,14 +126,19 @@ def write16(fd, addr, value, speed_hz=DEFAULT_SPEED_HZ):
     spi_message(fd, [(frame, 0)], speed_hz)
 
 
-def write_regs(fd, addr, values, speed_hz=DEFAULT_SPEED_HZ):
-    """Same frame with a count > 1, writing consecutive 16-bit registers."""
-    count = len(values)
-    frame = bytearray([WRITE_FLAG, (addr >> 8) & 0xFF, addr & 0xFF])
-    frame += struct.pack(">H", count)
-    for v in values:
-        frame += struct.pack(">H", v)
-    spi_message(fd, [(bytes(frame), 0)], speed_hz)
+def write_cmd(fd, cmd, speed_hz=DEFAULT_SPEED_HZ):
+    """gfspi.dll 0x18000f2e4: bare 1-byte frame, its own CS, no F0/F1 prefix.
+
+    This is the fourth and final frame shape the driver can emit, and it is
+    what actually sequences the sensor. Observed alphabet, by call-site count:
+    0xC0 (18), 0xC1 (9), 0xC8 (5), 0xC2 (4), 0xA1 (3), 0xCA (2).
+    """
+    if cmd not in KNOWN_COMMANDS:
+        raise ValueError(
+            f"0x{cmd:02X} is not a command byte gfspi.dll ever emits; "
+            f"known: {sorted(hex(c) for c in KNOWN_COMMANDS)}"
+        )
+    spi_message(fd, [(bytes([cmd]), 0)], speed_hz)
 
 
 def read_combined(fd, addr, length, speed_hz=DEFAULT_SPEED_HZ):
