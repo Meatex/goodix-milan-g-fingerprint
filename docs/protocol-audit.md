@@ -289,8 +289,34 @@ programming — including every configuration sequence in the image — is done 
 `0x180005db8` has 161 call sites, `0x180005d74` (read16) 57, `0x180005d94` (command byte) 41 and
 `0x180005d54` (burst read) 21.
 
-Read lengths observed at `0x180005d54` call sites: `0x4`, `0x8`, `0x18`, `0x664`, plus register-derived
-values. Write16 addresses observed as immediates (9 further call sites load the address dynamically, e.g.
+The config-download path settles this beyond doubt. `0x18000b410` selects one of several static tables
+in `.rdata` (`0x18003f218`, `0x18003f248`, `0x18003f260`, `0x18003f378`, `0x18003f3b0`; element counts
+5, 0xC, 0xD, 0xE loaded into `al` at `18000b4a5`, `18000b4b3`, `18000b52d`, `18000b538`) and writes it
+with a per-entry loop:
+
+```
+18000b543  movzx ecx,WORD PTR [rbx+rdi*4]        ; reg
+18000b547  movzx edx,WORD PTR [rbx+rdi*4+0x2]    ; val
+18000b54c  call  0x180005db8                     ; write16 -> one 7-byte F0 frame, one CS
+18000b555  inc   rdi / cmp rdi,rsi / jl 0x18000b543
+```
+
+A 4-byte-stride `(u16 reg, u16 val)` table pushed one register at a time. If the count field at frame
+offset 3-4 supported bursts, this is precisely the loop that would have used it. Independently decoded
+and agreed by InitSeq, who found no call site anywhere that varies the literal `0x0100`.
+
+Read lengths at all 21 `0x180005d54` call sites: `0x4` (chip id, address 0, at `180005af4`), `0x8`,
+`0x18` (OTP), `0x664`, and three register-derived lengths. The register-derived ones are the image
+reads and they all use address **`0xAAAA`**: `1800086bc  mov ecx,0xaaaa` with `edx = esi =
+[rax+0x140]` (a device-context field, buffer freshly malloc'd at `1800086aa`), and `18000c0af  mov
+ecx,0xaaaa` with `edx = ebp`. The candidate payload sizes live at `1800016e1`-`1800016f1`: `0x660`,
+`0x4620`, `0x37b0`, selected by sensor family. `0x660 + 4 = 0x664`, the one image-sized constant that
+does appear at a read call site (`1800085c1`, `18000be6d`), so the transferred length is payload + 4.
+Transport consequence: **a whole frame is fetched in a single burst inside one CS assertion** — up to
+`0x4624` = 17956 bytes for the largest family. `gx_proto.read()` handles that unchanged because
+`/sys/module/spidev/parameters/bufsiz` is 65536 on this machine; at the 4096 default it would fail
+with `EMSGSIZE` and would have to be split, which would break the single-CS property. Geometry and
+family selection are CaptureSeq's; the addresses and the single-burst property are transport facts. Write16 addresses observed as immediates (9 further call sites load the address dynamically, e.g.
 `movzx ecx,WORD PTR [rbx+0x12]` at `180010137`, so this list is not exhaustive): `0x0020, 0x0022, 0x0054, 0x0056, 0x005c, 0x0066, 0x007c,
 0x0082-0x009a (even), 0x00ba, 0x00ca, 0x00d0, 0x0120, 0x0124, 0x012a, 0x0130, 0x0140, 0x0204, 0x0220,
 0x0228`. All fit in 16 bits and all are even, consistent with byte-addressed 16-bit registers.
