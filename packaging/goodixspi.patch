@@ -1,9 +1,9 @@
 diff --git i/libfprint/drivers/goodixspi.c w/libfprint/drivers/goodixspi.c
 new file mode 100644
-index 0000000..5a9dd9c
+index 0000000..6b16bc2
 --- /dev/null
 +++ w/libfprint/drivers/goodixspi.c
-@@ -0,0 +1,1399 @@
+@@ -0,0 +1,1488 @@
 +/*
 + * Goodix Milan-G SPI driver for libfprint
 + *
@@ -93,9 +93,23 @@ index 0000000..5a9dd9c
 +   * the DlCfg type-2 table belong to whatever unit Goodix calibrated, and on
 +   * other units the comparator never trips. Measured once per activation. */
 +  guint8   fdt_base_raw[GOODIXSPI_FDT_CHANNELS * 2];
++  /* Two threshold sets, because the vendor measures two baselines:
++   * Milan_GetFdtDownReg with the platen clear (detects a finger arriving) and
++   * Milan_GetFdtUpReg with the finger present (detects it leaving). Arming
++   * the up phase with the clear-platen set leaves the comparator already
++   * deviated, so no lift can ever fire - verified on hardware. */
 +  guint16  fdt_thresholds[GOODIXSPI_FDT_CHANNELS];
++  guint16  fdt_up_thresholds[GOODIXSPI_FDT_CHANNELS];
 +  gboolean fdt_calibrated;
++  gboolean cal_pending;
++  gboolean cal_target_up;
++  gint     cal_return_state;
 +  gint     fdt_base_passes;
++  /* Arming writes ~25 registers and issues cmd 0xC1, all of which generate
++   * their own edges after the pre-arm drain. Events younger than
++   * GOODIXSPI_FDT_SETTLE_US are those artifacts, not a finger. */
++  gint64   armed_at_us;
++  gint     stale_events;
 +  gint     fdt_up_attempts;
 +  /* Set when a down-arm reports 0x0080: the finger is still on the platen and
 +   * the condition only clears once the finger-up handshake completes. We then
@@ -276,7 +290,7 @@ index 0000000..5a9dd9c
 + * which is exactly the shape of the vendor's static table and is how we know
 + * the transform is right. */
 +static void
-+goodixspi_compute_fdt_thresholds (FpiDeviceGoodixSpi *self)
++goodixspi_compute_fdt_thresholds (FpiDeviceGoodixSpi *self, guint16 *target)
 +{
 +  for (guint i = 0; i < GOODIXSPI_FDT_CHANNELS; i++)
 +    {
@@ -290,24 +304,26 @@ index 0000000..5a9dd9c
 +      else
 +        v = ((guint32) (w & 0xFFFE) * 0x80) + (w >> 1);
 +
-+      self->fdt_thresholds[i] = (guint16) (v & 0xFFFF);
++      target[i] = (guint16) (v & 0xFFFF);
 +    }
 +}
 +
-+/* Write the measured thresholds to 0x0084..0x009A (0x18000c764). Built as a
-+ * table so it reuses the verified wrtable sub-ssm. */
++/* Write the selected threshold set to 0x0084..0x009A (0x18000c764). Built as
++ * a table so it reuses the verified wrtable sub-ssm. */
 +static FpiSsm *
-+goodixspi_write_thresholds_new (FpDevice *dev, FpiDeviceGoodixSpi *self)
++goodixspi_write_thresholds_new (FpDevice *dev, FpiDeviceGoodixSpi *self,
++                                const guint16 *thresholds)
 +{
 +  for (guint i = 0; i < GOODIXSPI_FDT_CHANNELS; i++)
 +    {
 +      self->fdt_thresh_table[i].addr = GOODIXSPI_REG_FDT_THRESH0 + 2 * i;
-+      self->fdt_thresh_table[i].value = self->fdt_thresholds[i];
++      self->fdt_thresh_table[i].value = thresholds[i];
 +    }
 +
 +  return goodixspi_wrtable_new (dev, self->fdt_thresh_table,
 +                                GOODIXSPI_FDT_CHANNELS, FALSE);
 +}
++
 +
 +/* ---- GPIO v2 chardev helpers ---- */
 +
@@ -549,10 +565,14 @@ index 0000000..5a9dd9c
 +  GX_CAP_CAL_READ_BASE,
 +  GX_CAP_CAL_NEXT_PASS,
 +  GX_CAP_CAL_WRITE_THRESH,
++  GX_CAP_CAL_RETURN,
 +
 +  /* Milan_SetWaitFingerDown (0x18000c518): arm FDT and wait for the finger
 +   * to land before running the existing capture path below. */
 +  GX_CAP_FDT_DOWN_TABLE,
++  /* Re-assert the clear-platen thresholds: the up phase leaves the
++   * finger-present set programmed. */
++  GX_CAP_FDT_DOWN_THRESH,
 +  GX_CAP_FDT_DOWN_0228,
 +  GX_CAP_FDT_DOWN_DRAIN,
 +  GX_CAP_FDT_DOWN_ARM,
@@ -589,6 +609,8 @@ index 0000000..5a9dd9c
 +  /* Milan_SetWaitFingerUp (0x18000c614), the mirror of the block above: arm
 +   * FDT for lift, wait (bounded), ack, report finger off. */
 +  GX_CAP_FDT_UP_TABLE,
++  /* Program the finger-present thresholds measured after the capture. */
++  GX_CAP_FDT_UP_THRESH,
 +  GX_CAP_FDT_UP_DRAIN,
 +  GX_CAP_FDT_UP_ARM,
 +  GX_CAP_FDT_WAIT_UP,
@@ -607,7 +629,9 @@ index 0000000..5a9dd9c
 + * fall into recovery, so FDT was re-armed forever and the wait never ran. */
 +G_STATIC_ASSERT (GX_CAP_FDT_WAIT_DOWN == GX_CAP_FDT_DOWN_ARM + 1);
 +G_STATIC_ASSERT (GX_CAP_FDT_DOWN_REWAKE == GX_CAP_FDT_DOWN_RECOVER + 1);
-+G_STATIC_ASSERT (GX_CAP_FDT_DOWN_TABLE == GX_CAP_CAL_WRITE_THRESH + 1);
++G_STATIC_ASSERT (GX_CAP_CAL_RETURN == GX_CAP_CAL_WRITE_THRESH + 1);
++G_STATIC_ASSERT (GX_CAP_FDT_DOWN_THRESH == GX_CAP_FDT_DOWN_TABLE + 1);
++G_STATIC_ASSERT (GX_CAP_FDT_UP_THRESH == GX_CAP_FDT_UP_TABLE + 1);
 +G_STATIC_ASSERT (GX_CAP_FDT_WAIT_UP == GX_CAP_FDT_UP_ARM + 1);
 +
 +static void
@@ -769,9 +793,9 @@ index 0000000..5a9dd9c
 +      return;
 +
 +    case GX_CAP_CAL_CFG_TABLE:
-+      if (self->fdt_calibrated)
++      if (!self->cal_pending)
 +        {
-+          fpi_ssm_jump_to_state (ssm, GX_CAP_FDT_DOWN_TABLE);
++          fpi_ssm_jump_to_state (ssm, self->cal_return_state);
 +          return;
 +        }
 +      chld = goodixspi_wrtable_new (dev, goodixspi_fdt_base_cfg_table,
@@ -817,43 +841,60 @@ index 0000000..5a9dd9c
 +          fpi_ssm_jump_to_state (ssm, GX_CAP_CAL_CFG_TABLE);
 +          return;
 +        }
-+      goodixspi_compute_fdt_thresholds (self);
 +      {
++        guint16 *target = self->cal_target_up ? self->fdt_up_thresholds
++                                              : self->fdt_thresholds;
 +        GString *s = g_string_new (NULL);
 +        guint zero = 0;
 +
++        goodixspi_compute_fdt_thresholds (self, target);
++
 +        for (guint i = 0; i < GOODIXSPI_FDT_CHANNELS; i++)
 +          {
-+            g_string_append_printf (s, "%04x ", self->fdt_thresholds[i]);
-+            if (self->fdt_thresholds[i] == 0)
++            g_string_append_printf (s, "%04x ", target[i]);
++            if (target[i] == 0)
 +              zero++;
 +          }
-+        fp_info ("FDT calibration: thresholds %s", s->str);
++        fp_info ("FDT %s thresholds: %s",
++                 self->cal_target_up ? "finger-present (up)" : "clear-platen (down)",
++                 s->str);
 +        g_string_free (s, TRUE);
 +
 +        /* Channels 10 and 11 are zero by design; more than that means the
 +         * baseline read came back empty, which happens if the measurement
-+         * sequence did not run or a finger was on the platen. Detection
-+         * cannot work from such thresholds, so say so loudly rather than
-+         * arming FDT and hanging forever waiting for an event. */
++         * sequence did not run. Detection cannot work from such thresholds,
++         * so say so loudly rather than arming and hanging forever. */
 +        if (zero > 2)
-+          fp_warn ("FDT calibration looks invalid (%u zero channels); "
-+                   "finger detection will not trigger. Was the sensor "
-+                   "touched during calibration?", zero);
++          fp_warn ("FDT baseline looks invalid (%u zero channels); "
++                   "finger detection will not trigger", zero);
 +      }
 +      fpi_ssm_next_state (ssm);
 +      return;
 +
 +    case GX_CAP_CAL_WRITE_THRESH:
-+      chld = goodixspi_write_thresholds_new (dev, self);
++      chld = goodixspi_write_thresholds_new (dev, self,
++                                             self->cal_target_up
++                                             ? self->fdt_up_thresholds
++                                             : self->fdt_thresholds);
 +      self->fdt_calibrated = TRUE;
++      self->cal_pending = FALSE;
 +      fpi_ssm_start_subsm (ssm, chld);
++      return;
++
++    case GX_CAP_CAL_RETURN:
++      fpi_ssm_jump_to_state (ssm, self->cal_return_state);
 +      return;
 +
 +    case GX_CAP_FDT_DOWN_TABLE:
 +      chld = goodixspi_wrtable_new (dev, goodixspi_fdt_down_table,
 +                                    G_N_ELEMENTS (goodixspi_fdt_down_table), FALSE);
 +      fpi_ssm_start_subsm (ssm, chld);
++      return;
++
++    case GX_CAP_FDT_DOWN_THRESH:
++      chld = goodixspi_write_thresholds_new (dev, self, self->fdt_thresholds);
++      fpi_ssm_start_subsm (ssm, chld);
++      return;
 +      return;
 +
 +    case GX_CAP_FDT_DOWN_0228:
@@ -866,6 +907,7 @@ index 0000000..5a9dd9c
 +      return;
 +
 +    case GX_CAP_FDT_DOWN_ARM:
++      self->armed_at_us = g_get_monotonic_time ();
 +      goodixspi_do_cmd (ssm, dev, GOODIXSPI_CMD_FDT_ARM);
 +      return;
 +
@@ -887,9 +929,23 @@ index 0000000..5a9dd9c
 +      return;
 +
 +    case GX_CAP_FDT_DOWN_DECIDE:
++      /* Arming writes ~25 registers and issues cmd 0xC1, and those edges land
++       * after the pre-arm drain. Anything this soon is that artifact, not a
++       * finger; accepting it desynchronises the machine from the platen. */
++      if (g_get_monotonic_time () - self->armed_at_us < GOODIXSPI_FDT_SETTLE_US &&
++          self->stale_events < GOODIXSPI_FDT_MAX_STALE)
++        {
++          self->stale_events++;
++          fp_dbg ("discarding 0x%04x %" G_GINT64_FORMAT " us after arming (stale #%d)",
++                  self->fdt_status,
++                  g_get_monotonic_time () - self->armed_at_us, self->stale_events);
++          fpi_ssm_jump_to_state (ssm, GX_CAP_FDT_DOWN_ARM);
++          return;
++        }
 +      if ((self->fdt_status & GOODIXSPI_FDT_STATUS_MASK) == GOODIXSPI_FDT_DOWN_STATUS)
 +        {
 +          fp_info ("finger down (0x0126 = 0x%04x)", self->fdt_status);
++          self->stale_events = 0;
 +          fpi_image_device_report_finger_status (FP_IMAGE_DEVICE (self), TRUE);
 +          /* Explicit: the recovery states sit immediately after this one, so
 +           * falling through with next_state would land in recovery. */
@@ -1073,9 +1129,16 @@ index 0000000..5a9dd9c
 +
 +        fpi_image_device_image_captured (FP_IMAGE_DEVICE (self), g_steal_pointer (&img));
 +
-+        /* Finger-off is reported once Milan_SetWaitFingerUp's mirror below
-+         * confirms (or times out on) the lift, not immediately here. */
-+        fpi_ssm_next_state (ssm);
++        /* Finger-off is reported once the lift is confirmed, not here. Before
++         * arming for it, measure a second baseline while the finger is STILL
++         * on the platen: that is Milan_GetFdtUpReg, and the up comparator is
++         * useless without it (verified on hardware - with the clear-platen
++         * set no lift event ever fires). */
++        self->cal_pending = TRUE;
++        self->cal_target_up = TRUE;
++        self->cal_return_state = GX_CAP_FDT_UP_TABLE;
++        self->fdt_base_passes = 0;
++        fpi_ssm_jump_to_state (ssm, GX_CAP_CAL_CFG_TABLE);
 +        return;
 +      }
 +
@@ -1086,12 +1149,18 @@ index 0000000..5a9dd9c
 +      fpi_ssm_start_subsm (ssm, chld);
 +      return;
 +
++    case GX_CAP_FDT_UP_THRESH:
++      chld = goodixspi_write_thresholds_new (dev, self, self->fdt_up_thresholds);
++      fpi_ssm_start_subsm (ssm, chld);
++      return;
++
 +    case GX_CAP_FDT_UP_DRAIN:
 +      goodixspi_drain_irq (self);
 +      fpi_ssm_next_state (ssm);
 +      return;
 +
 +    case GX_CAP_FDT_UP_ARM:
++      self->armed_at_us = g_get_monotonic_time ();
 +      goodixspi_do_cmd (ssm, dev, GOODIXSPI_CMD_FDT_ARM);
 +      return;
 +
@@ -1122,8 +1191,19 @@ index 0000000..5a9dd9c
 +      return;
 +
 +    case GX_CAP_FDT_UP_DECIDE:
++      if (g_get_monotonic_time () - self->armed_at_us < GOODIXSPI_FDT_SETTLE_US &&
++          self->stale_events < GOODIXSPI_FDT_MAX_STALE)
++        {
++          self->stale_events++;
++          fp_dbg ("discarding up 0x%04x within settle window (stale #%d)",
++                  self->fdt_status, self->stale_events);
++          fpi_ssm_jump_to_state (ssm, GX_CAP_FDT_UP_ARM);
++          return;
++        }
 +      if ((self->fdt_status & GOODIXSPI_FDT_STATUS_MASK) == GOODIXSPI_FDT_UP_STATUS)
 +        {
++          fp_info ("finger up (0x0126 = 0x%04x)", self->fdt_status);
++          self->stale_events = 0;
 +          fpi_ssm_next_state (ssm);
 +          return;
 +        }
@@ -1340,6 +1420,15 @@ index 0000000..5a9dd9c
 +
 +      self->chipid_attempts = 0;
 +      self->wake_attempts = 0;
++      self->stale_events = 0;
++      self->lift_before_down = FALSE;
++      /* Each capture run starts by measuring the clear-platen baseline, then
++       * continues into the finger-down arm. fdt_calibrated is not reused as
++       * the gate: the up phase re-runs this same block with cal_target_up. */
++      self->cal_pending = !self->fdt_calibrated;
++      self->cal_target_up = FALSE;
++      self->cal_return_state = GX_CAP_FDT_DOWN_TABLE;
++      self->fdt_base_passes = 0;
 +
 +      self->capture_ssm = fpi_ssm_new (FP_DEVICE (dev), goodixspi_capture_handler, GX_CAP_NSTATES);
 +      fpi_ssm_start (self->capture_ssm, goodixspi_capture_complete);
@@ -1405,10 +1494,10 @@ index 0000000..5a9dd9c
 +}
 diff --git i/libfprint/drivers/goodixspi.h w/libfprint/drivers/goodixspi.h
 new file mode 100644
-index 0000000..f61e1c5
+index 0000000..62dc454
 --- /dev/null
 +++ w/libfprint/drivers/goodixspi.h
-@@ -0,0 +1,205 @@
+@@ -0,0 +1,214 @@
 +/*
 + * Goodix Milan-G SPI driver for libfprint
 + *
@@ -1488,6 +1577,15 @@ index 0000000..f61e1c5
 + * ~50 Hz and is not cleared by acking or by a full wake, only by completing
 + * the finger-up handshake. */
 +#define GOODIXSPI_FDT_STATE_0F 0x0080
++
++/* Arming programs ~25 registers and issues cmd 0xC1; those writes generate
++ * their own edges, which arrive after the pre-arm drain. Treat any FDT event
++ * younger than this as an arming artifact rather than a finger - accepting
++ * them made the driver run whole enrol stages without anyone touching the
++ * sensor. A real press or lift is orders of magnitude slower. */
++#define GOODIXSPI_FDT_SETTLE_US (250 * 1000)
++/* Bound on consecutive discards so a pathological edge storm cannot wedge. */
++#define GOODIXSPI_FDT_MAX_STALE 20
 +
 +/* FDT baseline calibration (docs/init-sequence.md 5.3/5.4). The 12 channel
 + * thresholds at 0x0084..0x009A must be derived from a measurement of this
