@@ -2,38 +2,44 @@
   chipid 0x002208A4
   calibrating (KEEP SENSOR CLEAR)
 
-  baseline sample with platen CLEAR:
-    contrast=2431  down-arm status=none
+  baseline samples with platen CLEAR:
+    contrast= 2440 spread=  588 mean=  2097 std= 469.3
+    contrast= 2438 spread=  583 mean=  2100 std= 469.4
+    contrast= 2441 spread=  585 mean=  2101 std= 469.4
 
-  >>> PRESS AND HOLD. Lift when it says LIFT (about halfway). <<<
+  >>> PRESS AND HOLD. Lift when told, about halfway. <<<
 
-     t  contrast   down-arm   state
-     0      2298       none   clear?
-     1      2308       none   clear?
-     2      2310       none   clear?
-     3      2330       none   clear?
-     4      2141       none   clear?
-     5      2129       none   clear?
-     6      2129       none   clear?
-     7      2115       none   clear?
-     8      2117       none   clear?
-     9      2101       none   clear?
+    t  contrast  spread    mean     std   phase
+    0      2422     985    1670   461.7   held
+    1      2414     980    1654   455.5   held
+    2      2405     980    1641   450.7   held
+    3      2409     977    1639   450.9   held
+    4      2411     981    1637   451.4   held
+    5      2406     982    1634   451.4   held
+    6      2411     986    1633   451.9   held
+    7      2412     986    1632   452.1   held
+    8      2413     991    1630   452.2   held
+    9      2410     988    1626   451.3   held
 
   >>> LIFT YOUR FINGER NOW <<<
 
-    10      2097       none   clear?
-    11      2437       none   clear?
-    12      2430       none   clear?
-    13      2435       none   clear?
-    14      2436       none   clear?
-    15      2437       none   clear?
-    16      2435       none   clear?
-    17      2436       none   clear?
-    18      2434       none   clear?
-    19      2440       none   clear?
+   10      2439     584    2099   470.0   lifted
+   11      2434     584    2098   469.8   lifted
+   12      2437     584    2098   469.9   lifted
+   13      2437     582    2097   469.7   lifted
+   14      2439     584    2099   469.8   lifted
+   15      2430     586    2099   469.9   lifted
+   16      2435     584    2098   469.8   lifted
+   17      2437     587    2098   469.8   lifted
+   18      2439     586    2098   469.8   lifted
+   19      2434     586    2098   469.8   lifted
 
-== interpretation ==
-  Whichever column changes at the moment you lifted is the usable
-  lift signal. Contrast dropping to near the clear baseline means
-  image-based detection works; the down-arm status changing from
-  0x0080 to something else means arm-refusal works and is cheaper.
+== separation between held and lifted ==
+     metric     clear      held    lifted   usable?
+   contrast      2440      2411      2436       YES   held[2405..2422] lifted[2430..2439]
+     spread       585       984       585       YES   held[977..991] lifted[582..587]
+       mean      2100      1640      2098       YES   held[1626..1670] lifted[2097..2099]
+        std       469       453       470       YES   held[451..462] lifted[470..470]
+
+  A metric marked YES separates the two states with no overlap and
+  can drive lift detection directly. Anything else needs hysteresis.

@@ -1,9 +1,9 @@
 diff --git i/libfprint/drivers/goodixspi.c w/libfprint/drivers/goodixspi.c
 new file mode 100644
-index 0000000..8df58ab
+index 0000000..b7275e6
 --- /dev/null
 +++ w/libfprint/drivers/goodixspi.c
-@@ -0,0 +1,1513 @@
+@@ -0,0 +1,1491 @@
 +/*
 + * Goodix Milan-G SPI driver for libfprint
 + *
@@ -118,6 +118,11 @@ index 0000000..8df58ab
 +  /* Finger-off must be reported after the capture ssm is torn down, never
 +   * from inside a state handler; see goodixspi_capture_complete. */
 +  gboolean report_finger_off;
++  /* Why the current capture is running: submit it, learn the clear-platen
++   * reference, or test whether the finger has gone. */
++  gint     capture_purpose;
++  guint16  clear_spread;
++  gint     lift_polls;
 +  /* backing store so the threshold writes can reuse the wrtable sub-ssm */
 +  GoodixSpiReg fdt_thresh_table[GOODIXSPI_FDT_CHANNELS];
 +
@@ -309,6 +314,41 @@ index 0000000..8df58ab
 +
 +      target[i] = (guint16) (v & 0xFFFF);
 +    }
++}
++
++/* 5-95 percentile spread of the decoded frame, via a 4096-bin histogram so
++ * there is no sort and no allocation. Chosen over max-min after measuring all
++ * four candidates on hardware: max-min is decided by two outlier pixels and
++ * barely moves (2411 held vs 2436 lifted), while this separates with no
++ * overlap at all (977..991 held vs 582..587 lifted). */
++static guint16
++goodixspi_frame_spread (const guint16 *pixels)
++{
++  guint32 hist[4096] = { 0 };
++  const guint n = GOODIXSPI_IMG_WIDTH * GOODIXSPI_IMG_HEIGHT;
++  const guint lo_rank = n / 20;          /* 5th percentile */
++  const guint hi_rank = n - n / 20;      /* 95th percentile */
++  guint32 seen = 0;
++  guint16 lo = 0, hi = 0;
++
++  for (guint i = 0; i < n; i++)
++    hist[pixels[i] & 0x0FFF]++;
++
++  for (guint v = 0; v < 4096; v++)
++    {
++      guint32 before = seen;
++
++      seen += hist[v];
++      if (before <= lo_rank && seen > lo_rank)
++        lo = v;
++      if (before <= hi_rank && seen > hi_rank)
++        {
++          hi = v;
++          break;
++        }
++    }
++
++  return hi > lo ? hi - lo : 0;
 +}
 +
 +/* Write the selected threshold set to 0x0084..0x009A (0x18000c764). Built as
@@ -609,17 +649,14 @@ index 0000000..8df58ab
 +  GX_CAP_READ_FRAME,
 +  GX_CAP_PROCESS,
 +
-+  /* Milan_SetWaitFingerUp (0x18000c614), the mirror of the block above: arm
-+   * FDT for lift, wait (bounded), ack, report finger off. */
-+  GX_CAP_FDT_UP_TABLE,
-+  /* Program the finger-present thresholds measured after the capture. */
-+  GX_CAP_FDT_UP_THRESH,
-+  GX_CAP_FDT_UP_DRAIN,
-+  GX_CAP_FDT_UP_ARM,
-+  GX_CAP_FDT_WAIT_UP,
-+  GX_CAP_FDT_CHECK_UP,
-+  GX_CAP_FDT_ACK_UP,
-+  GX_CAP_FDT_UP_DECIDE,
++  /* Lift detection. The FDT up-arm is not usable: measured on hardware it
++   * reports 0x0200 exactly ~23 ms after arming every single time, whether
++   * the finger is held or not, and never reports anything when the finger
++   * actually leaves. Instead poll frames and watch the 5-95 percentile
++   * spread, which separates cleanly with no overlap:
++   *     clear platen ~585, finger present ~980, lifted ~585
++   * The reference is measured at activation, when the platen is known clear. */
++  GX_CAP_LIFT_DELAY,
 +  GX_CAP_FDT_DONE,
 +
 +  GX_CAP_NSTATES
@@ -634,8 +671,6 @@ index 0000000..8df58ab
 +G_STATIC_ASSERT (GX_CAP_FDT_DOWN_REWAKE == GX_CAP_FDT_DOWN_RECOVER + 1);
 +G_STATIC_ASSERT (GX_CAP_CAL_RETURN == GX_CAP_CAL_WRITE_THRESH + 1);
 +G_STATIC_ASSERT (GX_CAP_FDT_DOWN_THRESH == GX_CAP_FDT_DOWN_TABLE + 1);
-+G_STATIC_ASSERT (GX_CAP_FDT_UP_THRESH == GX_CAP_FDT_UP_TABLE + 1);
-+G_STATIC_ASSERT (GX_CAP_FDT_WAIT_UP == GX_CAP_FDT_UP_ARM + 1);
 +
 +static void
 +goodixspi_capture_handler (FpiSsm *ssm, FpDevice *dev)
@@ -955,18 +990,18 @@ index 0000000..8df58ab
 +          fpi_ssm_jump_to_state (ssm, GX_CAP_ARM_TABLE);
 +          return;
 +        }
-+      /* 0x0080 (the ISR's "state 0x0F", 18000a72d) means the down-arm was
-+       * refused because the finger is still on the platen. Acking does not
-+       * clear it and neither does a full wake + re-arm -- it stays latched
-+       * until the finger-up handshake completes, which is why this used to
-+       * storm at ~50 Hz forever after the first capture. Run the up phase and
-+       * come back to arm down once the lift is seen. */
++      /* 0x0080 (the ISR's "state 0x0F", 18000a72d) shows up when the down-arm
++       * is refused. It is not a reliable presence indicator - polling it
++       * directly returned nothing in 20 samples with a finger down - so treat
++       * it only as "not ready yet" and wait the platen out by image, which is
++       * measured and trustworthy. */
 +      if ((self->fdt_status & GOODIXSPI_FDT_STATUS_MASK) == GOODIXSPI_FDT_STATE_0F)
 +        {
-+          fp_dbg ("down-arm refused (0x%04x): finger still present, waiting for lift",
++          fp_dbg ("down-arm refused (0x%04x); polling frames until the platen clears",
 +                  self->fdt_status);
 +          self->lift_before_down = TRUE;
-+          fpi_ssm_jump_to_state (ssm, GX_CAP_FDT_UP_TABLE);
++          self->lift_polls = 0;
++          fpi_ssm_jump_to_state (ssm, GX_CAP_LIFT_DELAY);
 +          return;
 +        }
 +      /* Any other cause: the one-shot arm was consumed, so clear everything
@@ -1105,125 +1140,57 @@ index 0000000..8df58ab
 +        for (i = 0; i < (guint) (GOODIXSPI_IMG_WIDTH * GOODIXSPI_IMG_HEIGHT); i++)
 +          img->data[i] = (guint8) (self->pixels12[i] >> 4);
 +
-+        /* Report contrast so a user can tell a good press from a bad one
-+         * without waiting for the minutiae verdict. A blank platen comes out
-+         * nearly flat; a firm press spans most of the 12-bit range. */
 +        {
-+          guint16 lo = 0xFFFF, hi = 0;
-+          guint64 sum = 0;
-+          guint n = GOODIXSPI_IMG_WIDTH * GOODIXSPI_IMG_HEIGHT;
++          guint16 spread = goodixspi_frame_spread (self->pixels12);
 +
-+          for (i = 0; i < n; i++)
++          if (self->capture_purpose == GOODIXSPI_CAPTURE_BASELINE)
 +            {
-+              guint16 p = self->pixels12[i];
-+
-+              lo = MIN (lo, p);
-+              hi = MAX (hi, p);
-+              sum += p;
++              self->clear_spread = spread;
++              self->capture_purpose = GOODIXSPI_CAPTURE_ENROL;
++              fp_info ("clear-platen reference spread %u", spread);
++              fpi_ssm_jump_to_state (ssm, GX_CAP_FDT_DOWN_TABLE);
++              return;
 +            }
-+          fp_info ("captured frame: contrast %u (min %u, max %u, mean %u)%s",
-+                   hi - lo, lo, hi, (guint) (sum / n),
-+                   (hi - lo) < 200 ? "  <-- very flat, press more firmly" : "");
++
++          if (self->capture_purpose == GOODIXSPI_CAPTURE_LIFTCHECK)
++            {
++              guint threshold = self->clear_spread * GOODIXSPI_LIFT_FACTOR_PCT / 100;
++
++              if (spread <= threshold || ++self->lift_polls >= GOODIXSPI_LIFT_MAX_POLLS)
++                {
++                  fp_info ("finger off (spread %u <= %u after %d polls)",
++                           spread, threshold, self->lift_polls);
++                  fpi_ssm_jump_to_state (ssm, GX_CAP_FDT_DONE);
++                  return;
++                }
++              fp_dbg ("still present (spread %u > %u)", spread, threshold);
++              fpi_ssm_jump_to_state (ssm, GX_CAP_LIFT_DELAY);
++              return;
++            }
++
++          fp_info ("captured frame: spread %u (clear reference %u)%s",
++                   spread, self->clear_spread,
++                   spread < self->clear_spread * GOODIXSPI_LIFT_FACTOR_PCT / 100
++                   ? "  <-- looks like an empty platen" : "");
++
++          /* Raw capacitive samples are bright under a ridge; set the standard
++           * flag so libfprint normalizes to dark-ridge-on-light convention. */
++          img->flags |= FPI_IMAGE_COLORS_INVERTED;
++          fpi_image_device_image_captured (FP_IMAGE_DEVICE (self), g_steal_pointer (&img));
++
++          /* Now poll frames until the finger actually leaves. */
++          self->capture_purpose = GOODIXSPI_CAPTURE_LIFTCHECK;
++          self->lift_polls = 0;
++          fpi_ssm_jump_to_state (ssm, GX_CAP_LIFT_DELAY);
++          return;
 +        }
-+        /* Raw capacitive samples are bright under a ridge; set the standard
-+         * flag so libfprint normalizes to dark-ridge-on-light convention,
-+         * matching every other image driver in this tree. */
-+        img->flags |= FPI_IMAGE_COLORS_INVERTED;
-+
-+        fpi_image_device_image_captured (FP_IMAGE_DEVICE (self), g_steal_pointer (&img));
-+
-+        /* Finger-off is reported once the lift is confirmed, not here. Before
-+         * arming for it, measure a second baseline while the finger is STILL
-+         * on the platen: that is Milan_GetFdtUpReg, and the up comparator is
-+         * useless without it (verified on hardware - with the clear-platen
-+         * set no lift event ever fires). */
-+        self->cal_pending = TRUE;
-+        self->cal_target_up = TRUE;
-+        self->cal_return_state = GX_CAP_FDT_UP_TABLE;
-+        self->fdt_base_passes = 0;
-+        fpi_ssm_jump_to_state (ssm, GX_CAP_CAL_CFG_TABLE);
-+        return;
 +      }
 +
-+    case GX_CAP_FDT_UP_TABLE:
-+      self->fdt_up_attempts = 0;
-+      chld = goodixspi_wrtable_new (dev, goodixspi_fdt_up_table,
-+                                    G_N_ELEMENTS (goodixspi_fdt_up_table), FALSE);
-+      fpi_ssm_start_subsm (ssm, chld);
-+      return;
-+
-+    case GX_CAP_FDT_UP_THRESH:
-+      chld = goodixspi_write_thresholds_new (dev, self, self->fdt_up_thresholds);
-+      fpi_ssm_start_subsm (ssm, chld);
-+      return;
-+
-+    case GX_CAP_FDT_UP_DRAIN:
-+      goodixspi_drain_irq (self);
-+      fpi_ssm_next_state (ssm);
-+      return;
-+
-+    case GX_CAP_FDT_UP_ARM:
-+      self->armed_at_us = g_get_monotonic_time ();
-+      goodixspi_do_cmd (ssm, dev, GOODIXSPI_CMD_FDT_ARM);
-+      return;
-+
-+    case GX_CAP_FDT_WAIT_UP:
-+      goodixspi_arm_irq_wait (self, ssm, GOODIXSPI_FDT_UP_TIMEOUT_US);
-+      return;
-+
-+    case GX_CAP_FDT_CHECK_UP:
-+      if (self->irq_timed_out)
-+        {
-+          /* A missed edge here must not wedge enrollment; fall back to
-+           * reporting finger-off as if the lift had been observed. */
-+          fpi_ssm_jump_to_state (ssm, GX_CAP_FDT_DONE);
-+          return;
-+        }
-+      chld = goodixspi_read_new (dev, GOODIXSPI_REG_IRQ_STATUS, self->reg_scratch, 2);
-+      fpi_ssm_start_subsm (ssm, chld);
-+      return;
-+
-+    case GX_CAP_FDT_ACK_UP:
-+      /* The ISR bit map in docs/capture-sequence.md section 7 pins the lift
-+       * on Milan G as 0x0200 (Milan F is the family that folds up and down
-+       * into 0x0002), so gate on it rather than accepting any interrupt.
-+       * Anything else is acked and the up-arm is reissued, since FDT is
-+       * one-shot and the arm has already been consumed. */
-+      self->fdt_status = goodixspi_be16 (self->reg_scratch);
-+      goodixspi_do_write16 (ssm, dev, GOODIXSPI_REG_ENABLE_MODE, self->fdt_status);
-+      return;
-+
-+    case GX_CAP_FDT_UP_DECIDE:
-+      if (g_get_monotonic_time () - self->armed_at_us < GOODIXSPI_FDT_SETTLE_US &&
-+          self->stale_events < GOODIXSPI_FDT_MAX_STALE)
-+        {
-+          self->stale_events++;
-+          fp_dbg ("discarding up 0x%04x within settle window (stale #%d)",
-+                  self->fdt_status, self->stale_events);
-+          fpi_ssm_jump_to_state (ssm, GX_CAP_FDT_UP_ARM);
-+          return;
-+        }
-+      if ((self->fdt_status & GOODIXSPI_FDT_STATUS_MASK) == GOODIXSPI_FDT_UP_STATUS)
-+        {
-+          fp_info ("finger up (0x0126 = 0x%04x)", self->fdt_status);
-+          self->stale_events = 0;
-+          fpi_ssm_next_state (ssm);
-+          return;
-+        }
-+      /* Not the lift. Re-arm, because the one-shot arm was consumed by
-+       * whatever fired -- but bound it. Each re-arm restarts the wait budget,
-+       * so a cause that keeps re-asserting (0x0080 has been observed doing
-+       * exactly that at ~50 Hz) would otherwise spin here forever and hang
-+       * enrollment between stages. Reporting finger-off after a few tries is
-+       * safe: the image is already captured and submitted by this point. */
-+      if (++self->fdt_up_attempts >= GOODIXSPI_FDT_UP_MAX_ATTEMPTS)
-+        {
-+          fp_dbg ("no finger-up after %d arms (last status 0x%04x); assuming lift",
-+                  self->fdt_up_attempts, self->fdt_status);
-+          fpi_ssm_jump_to_state (ssm, GX_CAP_FDT_DONE);
-+          return;
-+        }
-+      fpi_ssm_jump_to_state (ssm, GX_CAP_FDT_UP_ARM);
++    case GX_CAP_LIFT_DELAY:
++      /* Space out the lift polls so we are not capturing back to back. Each
++       * poll costs one frame; the delay bounds both power and SPI traffic. */
++      self->capture_purpose = GOODIXSPI_CAPTURE_LIFTCHECK;
++      fpi_ssm_jump_to_state_delayed (ssm, GX_CAP_ARM_TABLE, GOODIXSPI_LIFT_POLL_MS);
 +      return;
 +
 +    case GX_CAP_FDT_DONE:
@@ -1452,7 +1419,18 @@ index 0000000..8df58ab
 +       * the gate: the up phase re-runs this same block with cal_target_up. */
 +      self->cal_pending = !self->fdt_calibrated;
 +      self->cal_target_up = FALSE;
-+      self->cal_return_state = GX_CAP_FDT_DOWN_TABLE;
++      /* At activation the platen is clear, so take one frame as the lift
++       * reference before arming. PROCESS routes back to FDT_DOWN_TABLE. */
++      if (self->clear_spread == 0)
++        {
++          self->capture_purpose = GOODIXSPI_CAPTURE_BASELINE;
++          self->cal_return_state = GX_CAP_ARM_TABLE;
++        }
++      else
++        {
++          self->capture_purpose = GOODIXSPI_CAPTURE_ENROL;
++          self->cal_return_state = GX_CAP_FDT_DOWN_TABLE;
++        }
 +      self->fdt_base_passes = 0;
 +
 +      self->capture_ssm = fpi_ssm_new (FP_DEVICE (dev), goodixspi_capture_handler, GX_CAP_NSTATES);
@@ -1519,10 +1497,10 @@ index 0000000..8df58ab
 +}
 diff --git i/libfprint/drivers/goodixspi.h w/libfprint/drivers/goodixspi.h
 new file mode 100644
-index 0000000..62dc454
+index 0000000..f60d7b0
 --- /dev/null
 +++ w/libfprint/drivers/goodixspi.h
-@@ -0,0 +1,214 @@
+@@ -0,0 +1,229 @@
 +/*
 + * Goodix Milan-G SPI driver for libfprint
 + *
@@ -1608,9 +1586,24 @@ index 0000000..62dc454
 + * younger than this as an arming artifact rather than a finger - accepting
 + * them made the driver run whole enrol stages without anyone touching the
 + * sensor. A real press or lift is orders of magnitude slower. */
-+#define GOODIXSPI_FDT_SETTLE_US (250 * 1000)
++#define GOODIXSPI_FDT_SETTLE_US (100 * 1000)
 +/* Bound on consecutive discards so a pathological edge storm cannot wedge. */
 +#define GOODIXSPI_FDT_MAX_STALE 20
++
++/* Lift detection by frame statistics. Measured on hardware: the 5-95
++ * percentile spread reads ~585 on a clear platen and ~980 with a finger on
++ * it, with no overlap between the two ranges across 20 samples. The
++ * reference is captured at activation while the platen is known clear, and a
++ * frame counts as "finger present" above the midpoint between the two. */
++#define GOODIXSPI_LIFT_FACTOR_PCT 150   /* present if spread > clear * 1.5 */
++#define GOODIXSPI_LIFT_POLL_MS 120
++#define GOODIXSPI_LIFT_MAX_POLLS 100    /* ~12 s, then give up and report off */
++
++enum {
++  GOODIXSPI_CAPTURE_ENROL = 0,   /* submit the image to libfprint */
++  GOODIXSPI_CAPTURE_BASELINE,    /* learn clear_spread, submit nothing */
++  GOODIXSPI_CAPTURE_LIFTCHECK,   /* has the finger gone yet */
++};
 +
 +/* FDT baseline calibration (docs/init-sequence.md 5.3/5.4). The 12 channel
 + * thresholds at 0x0084..0x009A must be derived from a measurement of this
