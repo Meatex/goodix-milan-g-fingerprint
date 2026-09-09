@@ -1,9 +1,9 @@
 diff --git i/libfprint/drivers/goodixspi.c w/libfprint/drivers/goodixspi.c
 new file mode 100644
-index 0000000..18cdb35
+index 0000000..9e52b5a
 --- /dev/null
 +++ w/libfprint/drivers/goodixspi.c
-@@ -0,0 +1,1293 @@
+@@ -0,0 +1,1340 @@
 +/*
 + * Goodix Milan-G SPI driver for libfprint
 + *
@@ -796,6 +796,29 @@ index 0000000..18cdb35
 +          return;
 +        }
 +      goodixspi_compute_fdt_thresholds (self);
++      {
++        GString *s = g_string_new (NULL);
++        guint zero = 0;
++
++        for (guint i = 0; i < GOODIXSPI_FDT_CHANNELS; i++)
++          {
++            g_string_append_printf (s, "%04x ", self->fdt_thresholds[i]);
++            if (self->fdt_thresholds[i] == 0)
++              zero++;
++          }
++        fp_info ("FDT calibration: thresholds %s", s->str);
++        g_string_free (s, TRUE);
++
++        /* Channels 10 and 11 are zero by design; more than that means the
++         * baseline read came back empty, which happens if the measurement
++         * sequence did not run or a finger was on the platen. Detection
++         * cannot work from such thresholds, so say so loudly rather than
++         * arming FDT and hanging forever waiting for an event. */
++        if (zero > 2)
++          fp_warn ("FDT calibration looks invalid (%u zero channels); "
++                   "finger detection will not trigger. Was the sensor "
++                   "touched during calibration?", zero);
++      }
 +      fpi_ssm_next_state (ssm);
 +      return;
 +
@@ -844,6 +867,7 @@ index 0000000..18cdb35
 +    case GX_CAP_FDT_DOWN_DECIDE:
 +      if ((self->fdt_status & GOODIXSPI_FDT_STATUS_MASK) == GOODIXSPI_FDT_DOWN_STATUS)
 +        {
++          fp_info ("finger down (0x0126 = 0x%04x)", self->fdt_status);
 +          fpi_image_device_report_finger_status (FP_IMAGE_DEVICE (self), TRUE);
 +          fpi_ssm_next_state (ssm);
 +          return;
@@ -851,6 +875,8 @@ index 0000000..18cdb35
 +      /* FDT is one-shot: the arm is consumed by whatever event fired, so an
 +       * ignored cause (ESD, stale frame-ready, state 0x0F) must be followed by
 +       * a fresh cmd 0xC1 or no further finger event can ever arrive. */
++      fp_dbg ("ignoring 0x0126 = 0x%04x while waiting for finger down; re-arming",
++              self->fdt_status);
 +      fpi_ssm_jump_to_state (ssm, GX_CAP_FDT_DOWN_ARM);
 +      return;
 +
@@ -969,6 +995,27 @@ index 0000000..18cdb35
 +        img = fp_image_new (GOODIXSPI_IMG_WIDTH, GOODIXSPI_IMG_HEIGHT);
 +        for (i = 0; i < (guint) (GOODIXSPI_IMG_WIDTH * GOODIXSPI_IMG_HEIGHT); i++)
 +          img->data[i] = (guint8) (self->pixels12[i] >> 4);
++
++        /* Report contrast so a user can tell a good press from a bad one
++         * without waiting for the minutiae verdict. A blank platen comes out
++         * nearly flat; a firm press spans most of the 12-bit range. */
++        {
++          guint16 lo = 0xFFFF, hi = 0;
++          guint64 sum = 0;
++          guint n = GOODIXSPI_IMG_WIDTH * GOODIXSPI_IMG_HEIGHT;
++
++          for (i = 0; i < n; i++)
++            {
++              guint16 p = self->pixels12[i];
++
++              lo = MIN (lo, p);
++              hi = MAX (hi, p);
++              sum += p;
++            }
++          fp_info ("captured frame: contrast %u (min %u, max %u, mean %u)%s",
++                   hi - lo, lo, hi, (guint) (sum / n),
++                   (hi - lo) < 200 ? "  <-- very flat, press more firmly" : "");
++        }
 +        /* Raw capacitive samples are bright under a ridge; set the standard
 +         * flag so libfprint normalizes to dark-ridge-on-light convention,
 +         * matching every other image driver in this tree. */
