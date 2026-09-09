@@ -1,2 +1,10 @@
 phase0/
 __pycache__/
+
+# Upstream clone, re-obtainable with git clone; the deliverable is the patch.
+libfprint/
+
+# Proprietary Goodix/ASUS Windows driver binaries. Kept locally as the RE
+# evidence base, but never redistribute them: reverse engineering for
+# interoperability is protected, republishing the vendor blob is not.
+vendor/
