@@ -105,6 +105,13 @@ def main():
     while poller.poll(0):
         g.read_event(int_fd)
 
+    gx.write_cmd(spi_fd, 0xC1)
+    print("  cmd 0xC1 issued (FDT armed)", flush=True)
+
+    baseline = {a: gx.read16(spi_fd, a) for a in WATCH_REGS}
+    print("  baseline: " + "  ".join(f"0x{a:04X}=0x{v:04X}" for a, v in baseline.items()),
+          flush=True)
+
     print(f"\n>>> TOUCH AND RELEASE THE SENSOR REPEATEDLY FOR {WATCH:.0f} SECONDS <<<\n", flush=True)
     t0 = time.perf_counter()
     edges = 0
@@ -145,7 +152,11 @@ def main():
         print(f"    0x{masked:04X}  x{count}")
 
     print("\n== verdict ==")
-    if 0x0002 in seen:
+    if not seen:
+        print("  No interrupts at all after arming. Either the ack silenced the line")
+        print("  permanently, or FDT never asserts. Inconclusive - rerun and be sure")
+        print("  you are touching the sensor during the window.")
+    elif 0x0002 in seen:
         print("  FDT FIRES: 0x0002 seen -> hardware detects the finger, C driver's")
         print("  wait is the bug (it never woke on an edge).")
     elif set(seen) <= {0x0080}:
