@@ -27,11 +27,13 @@ source=(
     'goodixspi.patch'
     'spidev-bufsiz.conf'
     'goodix-spidev.hook'
+    'fprintd-gpiochip.conf'
 )
 sha256sums=(
     'edc90e02f330a7595ceaf37f2c6ec32ed43541347fe936d3273b0bb2524fd19c'
     'SKIP'  # regenerated from the libfprint working tree; see README.md
     'SKIP'  # shipped alongside this PKGBUILD
+    'SKIP'
     'SKIP'
 )
 
@@ -81,4 +83,9 @@ package() {
 	# Warns if stock libfprint ever replaces this package.
 	install -Dm644 "${srcdir}/goodix-spidev.hook" \
 		"${pkgdir}/usr/share/libalpm/hooks/goodix-spidev.hook"
+
+	# fprintd.service's DeviceAllow list has no GPIO entry, so the driver can
+	# reach /dev/spidev0.0 but not the reset/interrupt lines on /dev/gpiochip0.
+	install -Dm644 "${srcdir}/fprintd-gpiochip.conf" \
+		"${pkgdir}/usr/lib/systemd/system/fprintd.service.d/10-goodixspi-gpiochip.conf"
 }
