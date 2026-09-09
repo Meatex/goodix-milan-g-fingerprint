@@ -62,9 +62,19 @@ def arm(spi_fd, poller, int_fd, table, thresholds):
     gx.write_cmd(spi_fd, 0xC1)
 
 
-def wait_status(spi_fd, poller, int_fd, want, timeout_s):
-    """Wait for a specific 0x0126 cause, acking everything as the ISR does."""
+def wait_status(spi_fd, poller, int_fd, want, timeout_s, settle_s=0.0,
+                rearm=None):
+    """Wait for a specific 0x0126 cause, acking everything as the ISR does.
+
+    Programming the threshold registers and arm tables generates edges of its
+    own, and they land after the pre-arm drain, so the first event after an
+    arm is usually an artifact rather than a finger. Anything arriving inside
+    settle_s is treated as stale: ack it and, because FDT is one-shot, re-arm
+    before waiting again. A real press or lift is always far slower than this.
+    """
     deadline = time.time() + timeout_s
+    armed_at = time.time()
+    stale = 0
     while time.time() < deadline:
         if not poller.poll(200):
             continue
@@ -72,10 +82,23 @@ def wait_status(spi_fd, poller, int_fd, want, timeout_s):
         st = gx.read16(spi_fd, 0x0126)
         gx.write16(spi_fd, 0x0124, st)
         masked = st & 0x07FF
+        age = time.time() - armed_at
+        if masked == want and age < settle_s:
+            stale += 1
+            if rearm is not None:
+                rearm()
+            armed_at = time.time()
+            continue
         if masked == want:
+            if stale:
+                print(f"      (discarded {stale} stale event(s) within "
+                      f"{settle_s * 1000:.0f} ms of arming)", flush=True)
             return masked
         if masked:
             print(f"      (ignored 0x{masked:04X} {STATUS_NAMES.get(masked,'unknown')})", flush=True)
+            if rearm is not None:
+                rearm()
+                armed_at = time.time()
     return None
 
 
@@ -128,8 +151,10 @@ def main():
     ok = 0
     for cycle in range(1, CYCLES + 1):
         print(f"\n== cycle {cycle}/{CYCLES}: TOUCH THE SENSOR ==", flush=True)
-        arm(spi_fd, poller, int_fd, FDT_DOWN, thresholds)
-        if wait_status(spi_fd, poller, int_fd, 0x0002, 30.0) is None:
+        arm_down = lambda: arm(spi_fd, poller, int_fd, FDT_DOWN, thresholds)
+        arm_down()
+        if wait_status(spi_fd, poller, int_fd, 0x0002, 30.0,
+                       settle_s=0.25, rearm=arm_down) is None:
             print("  no finger-down within 30 s", flush=True)
             break
         print("  finger DOWN", flush=True)
@@ -161,8 +186,10 @@ def main():
               + " ".join(f"{t:04X}" for t in up_thresholds), flush=True)
 
         print("  now LIFT your finger", flush=True)
-        arm(spi_fd, poller, int_fd, FDT_UP, up_thresholds)
-        if wait_status(spi_fd, poller, int_fd, 0x0200, 30.0) is None:
+        arm_up = lambda: arm(spi_fd, poller, int_fd, FDT_UP, up_thresholds)
+        arm_up()
+        if wait_status(spi_fd, poller, int_fd, 0x0200, 30.0,
+                       settle_s=0.25, rearm=arm_up) is None:
             print("  no finger-up within 30 s (continuing)", flush=True)
         else:
             print("  finger UP", flush=True)

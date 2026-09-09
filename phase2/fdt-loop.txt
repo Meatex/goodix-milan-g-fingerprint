@@ -1,9 +1,28 @@
 == bring-up ==
   chipid 0x002208A4
 == calibrate (KEEP SENSOR CLEAR) ==
-  thresholds: 8888 8989 A4A4 A6A6 A4A4 A8A8 A1A1 A3A3 9500 9A00 0000 0000
+  thresholds: 8888 8989 A4A4 A6A6 A5A5 A8A8 A1A1 A3A3 9600 9A00 0000 0000
 
 == cycle 1/3: TOUCH THE SENSOR ==
   finger DOWN
-  captured: CRC OK, min 0 max 2434 mean 1810
+  captured: CRC OK, min 0 max 2308 mean 1717
+  up thresholds (finger present): 8989 8989 8181 7575 7A7A 7272 7272 7171 6300 6500 0000 0000
   now LIFT your finger
+  finger UP
+
+== cycle 2/3: TOUCH THE SENSOR ==
+  finger DOWN
+  captured: CRC OK, min 0 max 2305 mean 1691
+  up thresholds (finger present): 8888 8888 7A7A 5C5C 7C7C 7B7B 4F4F 7979 4400 5E00 0000 0000
+  now LIFT your finger
+  finger UP
+
+== cycle 3/3: TOUCH THE SENSOR ==
+  finger DOWN
+  captured: CRC OK, min 0 max 2216 mean 1628
+  up thresholds (finger present): 8383 7F7F 7474 5959 7878 7474 4A4A 7373 3D00 5800 0000 0000
+  now LIFT your finger
+  finger UP
+
+== 3/3 cycles produced a valid image ==
+   images in /home/skinny/Projects/fingerprint/phase2/loop
