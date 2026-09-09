@@ -1,9 +1,9 @@
 diff --git i/libfprint/drivers/goodixspi.c w/libfprint/drivers/goodixspi.c
 new file mode 100644
-index 0000000..6b16bc2
+index 0000000..8df58ab
 --- /dev/null
 +++ w/libfprint/drivers/goodixspi.c
-@@ -0,0 +1,1488 @@
+@@ -0,0 +1,1513 @@
 +/*
 + * Goodix Milan-G SPI driver for libfprint
 + *
@@ -115,6 +115,9 @@ index 0000000..6b16bc2
 +   * the condition only clears once the finger-up handshake completes. We then
 +   * run the up phase and come back to arm down, instead of finishing. */
 +  gboolean lift_before_down;
++  /* Finger-off must be reported after the capture ssm is torn down, never
++   * from inside a state handler; see goodixspi_capture_complete. */
++  gboolean report_finger_off;
 +  /* backing store so the threshold writes can reuse the wrtable sub-ssm */
 +  GoodixSpiReg fdt_thresh_table[GOODIXSPI_FDT_CHANNELS];
 +
@@ -1233,7 +1236,9 @@ index 0000000..6b16bc2
 +          fpi_ssm_jump_to_state (ssm, GX_CAP_FDT_DOWN_TABLE);
 +          return;
 +        }
-+      fpi_image_device_report_finger_status (FP_IMAGE_DEVICE (self), FALSE);
++      /* Deferred to goodixspi_capture_complete: reporting from here re-enters
++       * change_state before this ssm is torn down. */
++      self->report_finger_off = TRUE;
 +      fpi_ssm_mark_completed (ssm);
 +      return;
 +    }
@@ -1245,6 +1250,17 @@ index 0000000..6b16bc2
 +  FpiDeviceGoodixSpi *self = FPI_DEVICE_GOODIXSPI (dev);
 +
 +  self->capture_ssm = NULL;
++
++  /* Reporting finger-off drives libfprint straight back to AWAIT_FINGER_ON,
++   * which re-enters change_state. Doing that from inside the ssm handler
++   * started a second capture ssm while this one was still live and tripped an
++   * assertion inside fp-image-device. Report it here, once the ssm is torn
++   * down and capture_ssm is already NULL. */
++  if (self->report_finger_off)
++    {
++      self->report_finger_off = FALSE;
++      fpi_image_device_report_finger_status (FP_IMAGE_DEVICE (dev), FALSE);
++    }
 +
 +  if (self->deactivating)
 +    {
@@ -1416,6 +1432,15 @@ index 0000000..6b16bc2
 +
 +  if (state == FPI_IMAGE_DEVICE_STATE_AWAIT_FINGER_ON)
 +    {
++      /* Never run two capture ssms at once. libfprint re-enters this callback
++       * from inside a finger-status report, and starting a second ssm there
++       * aborts inside fp-image-device. */
++      if (self->capture_ssm)
++        {
++          fp_warn ("AWAIT_FINGER_ON while a capture is already running; ignoring");
++          return;
++        }
++
 +      g_assert (self->capture_ssm == NULL);
 +
 +      self->chipid_attempts = 0;

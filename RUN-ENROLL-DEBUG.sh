@@ -49,7 +49,7 @@ TAIL_PID=$!
 
 # Surface only the lines that say something about what the sensor is doing.
 tail -f "$OUT/enroll-journal.txt" 2>/dev/null |
-	grep --line-buffered -E "FDT calibration|finger down|captured frame|calibration looks invalid|no finger-up|chip id|Minutiae|minutiae" |
+	grep --line-buffered -E "FDT |finger down|finger up|captured frame|invalid|discarding|recovering|refused|chip id|Minutiae" |
 	sed -u 's/^/    [driver] /' &
 TAIL_PID2=$!
 
