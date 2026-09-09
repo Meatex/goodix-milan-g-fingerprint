@@ -44,20 +44,41 @@ HOLD_SECONDS = 25.0
 # zero branch applies and the offset is 0x15.
 FDT_UP_OFFSET = 0x15
 
+def postprocess_up(words, offset=FDT_UP_OFFSET, touchflags=0x0000):
+    """0x18000aebc, both phases. Differs from the down transform in three
+    ways, not one - the offset alone is not enough:
 
-def postprocess_up(words, offset=FDT_UP_OFFSET):
-    """0x18000aebc: like the down transform but with an offset added."""
+      phase 1 (0x18000af24-0x18000afce):
+        v      = (raw >> 1) + offset        ; offset = fdtth, else 0x15
+        scaled = (v * 256) & 0xFFFF         ; x256, where down uses x128
+        i in 0..7  -> scaled | v
+        i in 8,9   -> scaled
+        i in 10,11 -> 0
+
+      phase 2 (0x18000afde-0x18000b04c), gated per channel on a bitmap the
+      caller takes from live register 0x00C8 (0x18000baab):
+        bit set   -> leave the channel alone
+        bit clear -> channel = ((fdtth - 2) << 8) | high_byte(channel)
+                     with 0x13 substituted when fdtth is 0
+      Measured on this unit, 0x00C8 reads 0x0000 with a finger down, so every
+      channel takes the else branch.
+    """
+    hi_byte = (offset - 2) & 0xFF if offset != FDT_UP_OFFSET else 0x13
     out = []
     for i, w in enumerate(words):
-        t = ((w >> 1) + offset) & 0xFFFF
+        v = ((w >> 1) + offset) & 0xFFFF
+        scaled = (v * 256) & 0xFFFF
         if i in (10, 11):
-            out.append(0x0000)
+            val = 0x0000
         elif i in (8, 9):
-            out.append((t << 8) & 0xFFFF)
+            val = scaled
         else:
-            out.append(((t << 8) | (t & 0xFF)) & 0xFFFF)
-    return out
+            val = (scaled | v) & 0xFFFF
 
+        if not ((touchflags >> i) & 1):
+            val = ((hi_byte << 8) | ((val >> 8) & 0xFF)) & 0xFFFF
+        out.append(val)
+    return out
 
 def drain(poller, int_fd):
     while poller.poll(0):
