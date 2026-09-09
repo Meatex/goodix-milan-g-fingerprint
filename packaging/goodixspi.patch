@@ -1,9 +1,9 @@
 diff --git i/libfprint/drivers/goodixspi.c w/libfprint/drivers/goodixspi.c
 new file mode 100644
-index 0000000..4c15ea7
+index 0000000..b377212
 --- /dev/null
 +++ w/libfprint/drivers/goodixspi.c
-@@ -0,0 +1,1361 @@
+@@ -0,0 +1,1376 @@
 +/*
 + * Goodix Milan-G SPI driver for libfprint
 + *
@@ -552,15 +552,18 @@ index 0000000..4c15ea7
 +  GX_CAP_FDT_DOWN_0228,
 +  GX_CAP_FDT_DOWN_DRAIN,
 +  GX_CAP_FDT_DOWN_ARM,
-+  /* Full recovery when an unrelated cause fires while armed: clear every
-+   * interrupt and redo wake before re-arming, the way the vendor's
-+   * Milan_SetWaitFingerDown always starts with wake(). */
-+  GX_CAP_FDT_DOWN_RECOVER,
-+  GX_CAP_FDT_DOWN_REWAKE,
 +  GX_CAP_FDT_WAIT_DOWN,
 +  GX_CAP_FDT_READ_DOWN,
 +  GX_CAP_FDT_CHECK_DOWN,
 +  GX_CAP_FDT_DOWN_DECIDE,
++  /* Recovery when an unrelated cause fires while armed: clear every interrupt
++   * and redo wake before re-arming, the way Milan_SetWaitFingerDown always
++   * starts with wake(). These MUST sit after the decide state, never between
++   * ARM and WAIT_DOWN: ARM advances to whatever state follows it, so placing
++   * them inline made every arm fall straight into recovery and the wait was
++   * never reached. */
++  GX_CAP_FDT_DOWN_RECOVER,
++  GX_CAP_FDT_DOWN_REWAKE,
 +
 +  /* arm + trigger (probe/capture_image.py capture_once()): mode-5 table,
 +   * 0x0066 rewrite, drain stale edges, 0xC2, 1ms, fire. */
@@ -592,6 +595,16 @@ index 0000000..4c15ea7
 +
 +  GX_CAP_NSTATES
 +};
++
++/* Several handlers advance with fpi_ssm_next_state(), so their successor in
++ * this enum is part of the control flow, not just cosmetic ordering. Pin the
++ * pairs that are easy to break by inserting a state in the wrong place:
++ * putting the recovery states between ARM and WAIT_DOWN once made every arm
++ * fall into recovery, so FDT was re-armed forever and the wait never ran. */
++G_STATIC_ASSERT (GX_CAP_FDT_WAIT_DOWN == GX_CAP_FDT_DOWN_ARM + 1);
++G_STATIC_ASSERT (GX_CAP_FDT_DOWN_REWAKE == GX_CAP_FDT_DOWN_RECOVER + 1);
++G_STATIC_ASSERT (GX_CAP_FDT_DOWN_TABLE == GX_CAP_CAL_WRITE_THRESH + 1);
++G_STATIC_ASSERT (GX_CAP_FDT_WAIT_UP == GX_CAP_FDT_UP_ARM + 1);
 +
 +static void
 +goodixspi_capture_handler (FpiSsm *ssm, FpDevice *dev)
@@ -874,7 +887,9 @@ index 0000000..4c15ea7
 +        {
 +          fp_info ("finger down (0x0126 = 0x%04x)", self->fdt_status);
 +          fpi_image_device_report_finger_status (FP_IMAGE_DEVICE (self), TRUE);
-+          fpi_ssm_next_state (ssm);
++          /* Explicit: the recovery states sit immediately after this one, so
++           * falling through with next_state would land in recovery. */
++          fpi_ssm_jump_to_state (ssm, GX_CAP_ARM_TABLE);
 +          return;
 +        }
 +      /* FDT is one-shot and the arm was consumed by whatever fired. Simply
