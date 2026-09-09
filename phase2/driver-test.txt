@@ -1,0 +1,111 @@
+(process:99763): libfprint-context-DEBUG: 12:00:23.829: Initializing FpContext (libfprint version 1.94.100)
+(process:99763): libfprint-context-DEBUG: 12:00:23.843: No driver found for USB device 1D6B:0003
+(process:99763): libfprint-context-DEBUG: 12:00:23.844: No driver found for USB device 8087:0A2B
+(process:99763): libfprint-context-DEBUG: 12:00:23.844: No driver found for USB device 13D3:5755
+(process:99763): libfprint-context-DEBUG: 12:00:23.844: No driver found for USB device 1D6B:0002
+(process:99763): libfprint-device-DEBUG: 12:00:23.858: Device reported probe completion (ID: (null), name: (null), error: none)
+(process:99763): libfprint-device-DEBUG: 12:00:23.858: Completing action FPI_DEVICE_ACTION_PROBE in idle!
+(process:99763): libfprint-device-DEBUG: 12:00:23.858: Updated temperature model after 0.00 seconds, ratio 0.27 -> 0.27, active 0 -> 0, FP_TEMPERATURE_COLD -> FP_TEMPERATURE_COLD
+Selected device 0 (Goodix Milan-G SPI Fingerprint Sensor) claimed by goodixspi driver
+(process:99763): libfprint-image_device-DEBUG: 12:00:23.860: Image device open completed
+(process:99763): libfprint-device-DEBUG: 12:00:23.860: Device reported open completion (error: none)
+(process:99763): libfprint-device-DEBUG: 12:00:23.860: Completing action FPI_DEVICE_ACTION_OPEN in idle!
+(process:99763): libfprint-device-DEBUG: 12:00:23.860: Updated temperature model after 0.00 seconds, ratio 0.27 -> 0.27, active 0 -> 0, FP_TEMPERATURE_COLD -> FP_TEMPERATURE_COLD
+Opened device. (process:99763): libfprint-device-DEBUG: 12:00:23.860: Updated temperature model after 0.00 seconds, ratio 0.27 -> 0.27, active 1 -> 1, FP_TEMPERATURE_COLD -> FP_TEMPERATURE_COLD
+(process:99763): libfprint-image_device-DEBUG: 12:00:23.860: Activating image device
+(process:99763): libfprint-image_device-DEBUG: 12:00:23.860: Image device internal state change from FPI_IMAGE_DEVICE_STATE_INACTIVE to FPI_IMAGE_DEVICE_STATE_ACTIVATING
+(process:99763): libfprint-image_device-DEBUG: 12:00:23.860: Image device activation completed
+(process:99763): libfprint-image_device-DEBUG: 12:00:23.860: Image device internal state change from FPI_IMAGE_DEVICE_STATE_ACTIVATING to FPI_IMAGE_DEVICE_STATE_IDLE
+(process:99763): libfprint-image_device-DEBUG: 12:00:23.860: Image device internal state change from FPI_IMAGE_DEVICE_STATE_IDLE to FPI_IMAGE_DEVICE_STATE_AWAIT_FINGER_ON
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.860: [goodixspi] GX_CAP_NSTATES entering state 0
+(process:99763): libfprint-device-DEBUG: 12:00:23.860: Device reported finger status change: FP_FINGER_STATUS_NONE -> FP_FINGER_STATUS_PRESENT
+(process:99763): libfprint-image_device-DEBUG: 12:00:23.860: Image device reported finger status: on
+(process:99763): libfprint-image_device-DEBUG: 12:00:23.860: Image device internal state change from FPI_IMAGE_DEVICE_STATE_AWAIT_FINGER_ON to FPI_IMAGE_DEVICE_STATE_CAPTURE
+(process:99763): libfprint-device-DEBUG: 12:00:23.860: Device reported finger status change: FP_FINGER_STATUS_PRESENT -> FP_FINGER_STATUS_NEEDED | FP_FINGER_STATUS_PRESENT
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.861: [goodixspi] GX_CAP_NSTATES entering state 1
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.862: [goodixspi] GX_CAP_NSTATES entering state 2
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.873: [goodixspi] GX_CAP_NSTATES entering state 3
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.874: [goodixspi] GX_CAP_NSTATES entering state 4
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.875: [goodixspi] GX_CAP_NSTATES entering state 5
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.875: [goodixspi] GX_CAP_NSTATES entering state 6
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.885: [goodixspi] GX_CAP_NSTATES entering state 7
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.885: [goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.886: [goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.886: [goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.887: [goodixspi] GX_CAP_NSTATES entering state 8
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.887: [goodixspi] GX_CAP_NSTATES entering state 9
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.887: [goodixspi] GX_CAP_NSTATES entering state 10
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.888: [goodixspi] GX_CAP_NSTATES entering state 11
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.888: [goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.888: [goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.889: [goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.889: [goodixspi] GX_CAP_NSTATES entering state 12
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.889: [goodixspi] GX_CAP_NSTATES entering state 13
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.889: [goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.889: [goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.890: [goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.890: [goodixspi] GX_CAP_NSTATES entering state 14
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.890: [goodixspi] GX_CAP_NSTATES entering state 16
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.890: [goodixspi] GX_CAP_NSTATES entering state 17
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.890: [goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.891: [goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.891: [goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.891: [goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.891: [goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.892: [goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.892: [goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.892: [goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.892: [goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.892: [goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.892: [goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.893: [goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.893: [goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.893: [goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.893: [goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.893: [goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.893: [goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.894: [goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.894: [goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.894: [goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.894: [goodixspi] GOODIXSPI_WRTABLE_NSTATES completed successfully
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.894: [goodixspi] GX_CAP_NSTATES entering state 18
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.894: [goodixspi] GX_CAP_NSTATES entering state 19
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.894: [goodixspi] GX_CAP_NSTATES entering state 20
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.895: [goodixspi] GX_CAP_NSTATES entering state 21
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.896: [goodixspi] GX_CAP_NSTATES entering state 22
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.896: [goodixspi] GX_CAP_NSTATES entering state 23
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.896: [goodixspi] GX_CAP_NSTATES entering state 24
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.897: [goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.897: [goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.897: [goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.897: [goodixspi] GX_CAP_NSTATES entering state 25
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.897: [goodixspi] GX_CAP_NSTATES entering state 26
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.898: [goodixspi] GX_CAP_NSTATES entering state 27
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.898: [goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.898: [goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.929: [goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.929: [goodixspi] GX_CAP_NSTATES entering state 28
+(process:99763): libfprint-image_device-DEBUG: 12:00:23.929: Image device captured an image
+(process:99763): libfprint-image_device-DEBUG: 12:00:23.929: Image device internal state change from FPI_IMAGE_DEVICE_STATE_CAPTURE to FPI_IMAGE_DEVICE_STATE_AWAIT_FINGER_OFF
+(process:99763): libfprint-device-DEBUG: 12:00:23.929: Device reported finger status change: FP_FINGER_STATUS_NEEDED | FP_FINGER_STATUS_PRESENT -> FP_FINGER_STATUS_PRESENT
+(process:99763): libfprint-device-DEBUG: 12:00:23.930: Device reported finger status change: FP_FINGER_STATUS_PRESENT -> FP_FINGER_STATUS_NONE
+(process:99763): libfprint-image_device-DEBUG: 12:00:23.930: Image device reported finger status: off
+(process:99763): libfprint-image_device-DEBUG: 12:00:23.930: Image device internal state change from FPI_IMAGE_DEVICE_STATE_AWAIT_FINGER_OFF to FPI_IMAGE_DEVICE_STATE_IDLE
+(process:99763): libfprint-image_device-DEBUG: 12:00:23.930: Deactivating image device
+(process:99763): libfprint-image_device-DEBUG: 12:00:23.930: Image device internal state change from FPI_IMAGE_DEVICE_STATE_IDLE to FPI_IMAGE_DEVICE_STATE_DEACTIVATING
+(process:99763): libfprint-SSM-DEBUG: 12:00:23.930: [goodixspi] GX_CAP_NSTATES completed successfully
+(process:99763): libfprint-image_device-DEBUG: 12:00:23.930: Image device deactivation completed
+(process:99763): libfprint-image_device-DEBUG: 12:00:23.930: Image device internal state change from FPI_IMAGE_DEVICE_STATE_DEACTIVATING to FPI_IMAGE_DEVICE_STATE_INACTIVE
+(process:99763): libfprint-image-DEBUG: 12:00:23.933: Minutiae scan completed in 0.003094 secs
+
+(process:99763): libfprint-image_device-WARNING **: 12:00:23.933: Failed to detect minutiae: No minutiae found
+(process:99763): libfprint-device-DEBUG: 12:00:23.933: Device reported generic error ([FP_DEVICE_RETRY_GENERAL] Minutiae detection failed, please retry) during action; action was: FPI_DEVICE_ACTION_CAPTURE
+(process:99763): libfprint-device-DEBUG: 12:00:23.933: Device reported capture completion (image: (nil), error: [FP_DEVICE_RETRY_GENERAL] Minutiae detection failed, please retry)
+(process:99763): libfprint-device-DEBUG: 12:00:23.933: Completing action FPI_DEVICE_ACTION_CAPTURE in idle!
+(process:99763): libfprint-device-DEBUG: 12:00:23.933: Updated temperature model after 0.07 seconds, ratio 0.27 -> 0.27, active 0 -> 0, FP_TEMPERATURE_COLD -> FP_TEMPERATURE_WARM
+
+(process:99763): libfprint-WARNING **: 12:00:23.933: Error capturing data: Minutiae detection failed, please retry
+(process:99763): libfprint-image_device-DEBUG: 12:00:23.933: Image device close completed
+(process:99763): libfprint-device-DEBUG: 12:00:23.933: Device reported close completion (error: none)
+(process:99763): libfprint-device-DEBUG: 12:00:23.934: Completing action FPI_DEVICE_ACTION_CLOSE in idle!
+(process:99763): libfprint-device-DEBUG: 12:00:23.934: Updated temperature model after 0.00 seconds, ratio 0.27 -> 0.27, active 0 -> 0, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
