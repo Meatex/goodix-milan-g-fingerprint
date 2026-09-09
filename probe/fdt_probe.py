@@ -105,42 +105,55 @@ def main():
     while poller.poll(0):
         g.read_event(int_fd)
 
-    gx.write_cmd(spi_fd, 0xC1)
-    print("  cmd 0xC1 issued (FDT armed)")
-
-    baseline = {a: gx.read16(spi_fd, a) for a in WATCH_REGS}
-    print("  baseline: " + "  ".join(f"0x{a:04X}=0x{v:04X}" for a, v in baseline.items()))
-
-    print(f"\n>>> TOUCH AND RELEASE THE SENSOR REPEATEDLY FOR {WATCH:.0f} SECONDS <<<\n")
+    print(f"\n>>> TOUCH AND RELEASE THE SENSOR REPEATEDLY FOR {WATCH:.0f} SECONDS <<<\n", flush=True)
     t0 = time.perf_counter()
     edges = 0
-    changes = 0
-    last = dict(baseline)
+    seen = {}
+    last_c8 = baseline[0x00C8]
     while time.perf_counter() - t0 < WATCH:
-        while poller.poll(0):
-            ev = g.read_event(int_fd)
-            edges += 1
-            kind = "RISE" if ev.id == g.EVENT_RISING else "FALL"
-            st = gx.read16(spi_fd, 0x0126)
-            print(f"  [{time.perf_counter()-t0:6.2f}s] GPIO {kind}  0x0126=0x{st:04X}"
-                  f"  masked=0x{st & 0x07FF:04X}")
-        for a in WATCH_REGS:
-            v = gx.read16(spi_fd, a)
-            if v != last[a]:
-                changes += 1
-                print(f"  [{time.perf_counter()-t0:6.2f}s] REG 0x{a:04X}: "
-                      f"0x{last[a]:04X} -> 0x{v:04X}")
-                last[a] = v
-        time.sleep(0.02)
+        if not poller.poll(50):
+            continue
+        g.read_event(int_fd)
+        edges += 1
+        st = gx.read16(spi_fd, 0x0126)
+        masked = st & 0x07FF
+        # Acknowledge, exactly as the vendor ISR does at 18000a540. Without
+        # this the same cause re-asserts forever and no new event can appear.
+        gx.write16(spi_fd, 0x0124, st)
 
-    print(f"\n== {edges} GPIO edges, {changes} register changes in {WATCH:.0f}s ==")
-    if edges == 0 and changes == 0:
-        print("  Nothing moved: FDT is not signalling. The thresholds at")
-        print("  0x0084..0x009A almost certainly need real calibration.")
-    elif edges == 0:
-        print("  Registers moved but the GPIO never fired -> poll the register instead")
+        if masked not in seen:
+            seen[masked] = 0
+            label = {
+                0x0002: "FDT FINGER DOWN",
+                0x0008: "image frame ready",
+                0x0010: "ESD event",
+                0x0080: "state 0x0F",
+                0x0200: "FDT FINGER UP",
+                0x0400: "needs recalibration",
+            }.get(masked, "unknown")
+            print(f"  [{time.perf_counter()-t0:6.2f}s] NEW STATUS 0x{masked:04X}  {label}", flush=True)
+        seen[masked] += 1
+
+        c8 = gx.read16(spi_fd, 0x00C8)
+        if c8 != last_c8:
+            print(f"  [{time.perf_counter()-t0:6.2f}s] touch flag 0x00C8: "
+                  f"0x{last_c8:04X} -> 0x{c8:04X}", flush=True)
+            last_c8 = c8
+
+    print(f"\n== {edges} edges in {WATCH:.0f}s; status histogram ==")
+    for masked, count in sorted(seen.items(), key=lambda kv: -kv[1]):
+        print(f"    0x{masked:04X}  x{count}")
+
+    print("\n== verdict ==")
+    if 0x0002 in seen:
+        print("  FDT FIRES: 0x0002 seen -> hardware detects the finger, C driver's")
+        print("  wait is the bug (it never woke on an edge).")
+    elif set(seen) <= {0x0080}:
+        print("  Only 0x0080 (state 0x0F) ever fires, even acknowledged.")
+        print("  FDT is not arming properly -> the thresholds at 0x0084..0x009A")
+        print("  need real calibration (Milan_update_allbase).")
     else:
-        print("  GPIO fired -> the hardware works and the C driver's wait is at fault")
+        print("  Statuses seen but no 0x0002; see histogram above.")
 
     g.set_values(rst_fd, mask=1, bits=0)
     for fd in (spi_fd, int_fd, rst_fd, chip_fd):

@@ -17,7 +17,7 @@ fi
 mkdir -p "$OUT"
 rm -rf "$PROJ/probe/__pycache__"
 
-python3 "$PROJ/probe/fdt_probe.py" 2>&1 | tee "$OUT/fdt-probe.txt"
+python3 -u "$PROJ/probe/fdt_probe.py" 2>&1 | tee "$OUT/fdt-probe.txt"
 
 chown -R skinny:skinny "$OUT" 2>/dev/null
 rm -rf "$PROJ/probe/__pycache__"
