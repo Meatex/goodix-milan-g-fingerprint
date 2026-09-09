@@ -4,7 +4,8 @@
 #     sudo ~/Projects/fingerprint/RUN-FDT-LOOP.sh
 #
 # Keep the sensor CLEAR during calibration, then follow the prompts:
-# touch when it says TOUCH, lift when it says LIFT. Three times.
+# Touch when it says TOUCH and KEEP HOLDING until it says LIFT - the up
+# thresholds are measured while your finger is still on the sensor.
 set -uo pipefail
 PROJ=/home/skinny/Projects/fingerprint
 OUT="$PROJ/phase2"
