@@ -53,6 +53,21 @@ MODE5_TABLE = [
     (0x0074, 0x1234),  # key high
 ]
 
+# Milan G DlCfg type-2 ("idle"/recalibration) table, .data VA 0x18003f2d0,
+# file offset 0x3e0d0, 26 entries of (u16 addr, u16 val) little-endian.
+# wake() must write this whenever reg 0x0126 has bit 0x0400 set, which it does
+# on this unit (live dump: 0x0126 = 0x0400). Decode cross-checks against the
+# capture table: both give 0x0072=0x5678 / 0x0074=0x1234.
+DLCFG_TYPE2 = [
+    (0x00BA, 0x8001), (0x00CA, 0x0000), (0x0084, 0xC6C8), (0x0086, 0xC6CE),
+    (0x0088, 0xC7BF), (0x008A, 0xCFC3), (0x008C, 0xC8C8), (0x008E, 0xC9C9),
+    (0x0090, 0xBFBF), (0x0092, 0xC2C2), (0x0094, 0xC000), (0x0096, 0xC200),
+    (0x0098, 0x0000), (0x009A, 0x0000), (0x00D2, 0x0000), (0x00D4, 0x0000),
+    (0x00D6, 0x0000), (0x00D8, 0x0000), (0x0050, 0x0501), (0x00D0, 0x0000),
+    (0x0070, 0x0000), (0x0072, 0x5678), (0x0074, 0x1234), (0x0026, 0x1200),
+    (0x0012, 0x0403), (0x0020, 0x4010),
+]
+
 
 def log(msg):
     print(msg, flush=True)
@@ -93,6 +108,15 @@ def wake(spi_fd):
         log("  WARNING: reg 0x0E never read 0x0010; continuing anyway")
     status = gx.read16(spi_fd, 0x0126)
     log(f"  interrupt status 0x0126 = 0x{status:04X}")
+    # 0x18000c41c: bit 0x0400 means a recalibration is due after wake. It is set
+    # on this unit, so the vendor driver always takes this branch here. The
+    # driver additionally reprograms 0x0084..0x009A from its runtime FDT table,
+    # but this table already writes those twelve registers, and FDT thresholds
+    # only affect finger detection, not raw frame capture.
+    if status & 0x0400:
+        log(f"  0x0400 set -> writing DlCfg type-2 ({len(DLCFG_TYPE2)} registers)")
+        for addr, value in DLCFG_TYPE2:
+            gx.write16(spi_fd, addr, value)
     gx.write16(spi_fd, 0x0124, 0x00FF)
     return status
 
