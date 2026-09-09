@@ -1,0 +1,85 @@
+# Maintainer: skinny
+# libfprint with the Goodix Milan-G (ACPI GXFP3200) SPI driver, as used by the
+# ASUS ZenBook Flip S UX370UAR. Substitutes for the stock libfprint package.
+
+pkgname=libfprint-goodixspi
+pkgver=1.94.100
+pkgrel=1
+pkgdesc="libfprint with Goodix Milan-G (GXFP3200) SPI fingerprint driver"
+arch=('x86_64')
+url="https://gitlab.freedesktop.org/libfprint/libfprint"
+license=('LGPL-2.1-or-later')
+provides=('libfprint')
+conflicts=('libfprint')
+depends=('glib2' 'libgusb' 'pixman' 'nss' 'openssl')
+# gtk-doc is deliberately absent: the build sets -Ddoc=false.
+makedepends=('meson' 'ninja' 'gobject-introspection' 'python-cairo')
+install=
+
+source=(
+    "https://gitlab.freedesktop.org/libfprint/libfprint/-/archive/v${pkgver}/libfprint-v${pkgver}.tar.gz"
+    'goodixspi.patch'
+    '60-goodix-spidev.rules'
+    'spidev-bufsiz.conf'
+    'goodix-spidev.hook'
+)
+sha256sums=(
+    'edc90e02f330a7595ceaf37f2c6ec32ed43541347fe936d3273b0bb2524fd19c'
+    'SKIP'  # generated locally from the libfprint working tree; see README.md
+    'SKIP'  # shipped alongside this PKGBUILD
+    'SKIP'
+    'SKIP'
+)
+
+# The upstream archive unpacks to libfprint-v<version>, note the leading "v".
+_srcdir="libfprint-v${pkgver}"
+
+prepare() {
+	cd "$_srcdir"
+	patch -p1 <"${srcdir}/goodixspi.patch"
+}
+
+build() {
+	cd "$_srcdir"
+	# 'drivers' is a plain string option and meson.build only expands the word
+	# "default" when it is the entire value, so a list like "default,goodixspi"
+	# would be parsed as a driver literally named "default". The patch instead
+	# registers goodixspi in drivers_info with optional=false, which puts it in
+	# the default set, so plain -Ddrivers=default builds it.
+	#
+	# 'doc' and 'introspection' are boolean options, not meson features:
+	# passing enabled/disabled to them is a configuration error.
+	arch-meson builddir \
+		-Ddrivers=default \
+		-Dintrospection=true \
+		-Ddoc=false \
+		-Dgtk-examples=false \
+		-Dinstalled-tests=false \
+		-Dudev_rules=enabled \
+		-Dudev_hwdb=auto
+	meson compile -C builddir
+}
+
+check() {
+	cd "$_srcdir"
+	meson test -C builddir --print-errorlogs
+}
+
+package() {
+	cd "$_srcdir"
+	DESTDIR="$pkgdir" meson install -C builddir
+
+	# Binds spidev to the sensor and grants the input group access to the
+	# spidev node and the GPIO chip carrying the sensor interrupt.
+	install -Dm644 "${srcdir}/60-goodix-spidev.rules" \
+		"${pkgdir}/usr/lib/udev/rules.d/60-goodix-spidev.rules"
+
+	# One image frame is 17956 bytes; spidev's default 4096-byte bufsiz
+	# rejects the transfer with EMSGSIZE.
+	install -Dm644 "${srcdir}/spidev-bufsiz.conf" \
+		"${pkgdir}/etc/modprobe.d/spidev-bufsiz.conf"
+
+	# Warns if stock libfprint ever replaces this package.
+	install -Dm644 "${srcdir}/goodix-spidev.hook" \
+		"${pkgdir}/usr/share/libalpm/hooks/goodix-spidev.hook"
+}
