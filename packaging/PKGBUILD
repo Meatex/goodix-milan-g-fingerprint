@@ -16,18 +16,18 @@ depends=('glib2' 'libgusb' 'pixman' 'nss' 'openssl')
 makedepends=('meson' 'ninja' 'gobject-introspection' 'python-cairo')
 install=
 
+# The spidev binding rule is NOT shipped here: libfprint generates it from the
+# driver's own id_table and installs it as /usr/lib/udev/rules.d/70-libfprint-2.rules.
 source=(
     "https://gitlab.freedesktop.org/libfprint/libfprint/-/archive/v${pkgver}/libfprint-v${pkgver}.tar.gz"
     'goodixspi.patch'
-    '60-goodix-spidev.rules'
     'spidev-bufsiz.conf'
     'goodix-spidev.hook'
 )
 sha256sums=(
     'edc90e02f330a7595ceaf37f2c6ec32ed43541347fe936d3273b0bb2524fd19c'
-    'SKIP'  # generated locally from the libfprint working tree; see README.md
+    'SKIP'  # regenerated from the libfprint working tree; see README.md
     'SKIP'  # shipped alongside this PKGBUILD
-    'SKIP'
     'SKIP'
 )
 
@@ -68,11 +68,6 @@ check() {
 package() {
 	cd "$_srcdir"
 	DESTDIR="$pkgdir" meson install -C builddir
-
-	# Binds spidev to the sensor and grants the input group access to the
-	# spidev node and the GPIO chip carrying the sensor interrupt.
-	install -Dm644 "${srcdir}/60-goodix-spidev.rules" \
-		"${pkgdir}/usr/lib/udev/rules.d/60-goodix-spidev.rules"
 
 	# One image frame is 17956 bytes; spidev's default 4096-byte bufsiz
 	# rejects the transfer with EMSGSIZE.
