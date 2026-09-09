@@ -9,7 +9,11 @@ pkgdesc="libfprint with Goodix Milan-G (GXFP3200) SPI fingerprint driver"
 arch=('x86_64')
 url="https://gitlab.freedesktop.org/libfprint/libfprint"
 license=('LGPL-2.1-or-later')
-provides=('libfprint')
+# 'libfprint-2.so' must be listed: fprintd depends on the soname
+# (libfprint-2.so=2-64), not just the package name, so a package that provides
+# only 'libfprint' cannot replace the stock one. makepkg fills in the version
+# automatically for entries ending in .so.
+provides=('libfprint' 'libfprint-2.so')
 conflicts=('libfprint')
 depends=('glib2' 'libgusb' 'pixman' 'nss' 'openssl')
 # gtk-doc is deliberately absent: the build sets -Ddoc=false.
