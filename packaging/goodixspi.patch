@@ -1,9 +1,9 @@
 diff --git i/libfprint/drivers/goodixspi.c w/libfprint/drivers/goodixspi.c
 new file mode 100644
-index 0000000..b377212
+index 0000000..5a9dd9c
 --- /dev/null
 +++ w/libfprint/drivers/goodixspi.c
-@@ -0,0 +1,1376 @@
+@@ -0,0 +1,1399 @@
 +/*
 + * Goodix Milan-G SPI driver for libfprint
 + *
@@ -97,6 +97,10 @@ index 0000000..b377212
 +  gboolean fdt_calibrated;
 +  gint     fdt_base_passes;
 +  gint     fdt_up_attempts;
++  /* Set when a down-arm reports 0x0080: the finger is still on the platen and
++   * the condition only clears once the finger-up handshake completes. We then
++   * run the up phase and come back to arm down, instead of finishing. */
++  gboolean lift_before_down;
 +  /* backing store so the threshold writes can reuse the wrtable sub-ssm */
 +  GoodixSpiReg fdt_thresh_table[GOODIXSPI_FDT_CHANNELS];
 +
@@ -892,12 +896,22 @@ index 0000000..b377212
 +          fpi_ssm_jump_to_state (ssm, GX_CAP_ARM_TABLE);
 +          return;
 +        }
-+      /* FDT is one-shot and the arm was consumed by whatever fired. Simply
-+       * re-issuing cmd 0xC1 is not enough: 0x0080 re-asserts at ~50 Hz after
-+       * a capture and echoing the status back to 0x0124 does not clear it,
-+       * which spins here forever. The vendor never re-arms bare either --
-+       * Milan_SetWaitFingerDown always runs wake() first, and wake clears
-+       * every interrupt with 0x0124 = 0x00FF. Do the same. */
++      /* 0x0080 (the ISR's "state 0x0F", 18000a72d) means the down-arm was
++       * refused because the finger is still on the platen. Acking does not
++       * clear it and neither does a full wake + re-arm -- it stays latched
++       * until the finger-up handshake completes, which is why this used to
++       * storm at ~50 Hz forever after the first capture. Run the up phase and
++       * come back to arm down once the lift is seen. */
++      if ((self->fdt_status & GOODIXSPI_FDT_STATUS_MASK) == GOODIXSPI_FDT_STATE_0F)
++        {
++          fp_dbg ("down-arm refused (0x%04x): finger still present, waiting for lift",
++                  self->fdt_status);
++          self->lift_before_down = TRUE;
++          fpi_ssm_jump_to_state (ssm, GX_CAP_FDT_UP_TABLE);
++          return;
++        }
++      /* Any other cause: the one-shot arm was consumed, so clear everything
++       * and redo wake before re-arming, as Milan_SetWaitFingerDown does. */
 +      fp_dbg ("ignoring 0x0126 = 0x%04x while waiting for finger down; recovering",
 +              self->fdt_status);
 +      fpi_ssm_jump_to_state (ssm, GX_CAP_FDT_DOWN_RECOVER);
@@ -1130,6 +1144,15 @@ index 0000000..b377212
 +      return;
 +
 +    case GX_CAP_FDT_DONE:
++      /* If we only ran the up phase to clear a refused down-arm, go back and
++       * arm down now that the platen is free, rather than finishing. */
++      if (self->lift_before_down)
++        {
++          self->lift_before_down = FALSE;
++          fp_dbg ("lift observed; arming finger-down again");
++          fpi_ssm_jump_to_state (ssm, GX_CAP_FDT_DOWN_TABLE);
++          return;
++        }
 +      fpi_image_device_report_finger_status (FP_IMAGE_DEVICE (self), FALSE);
 +      fpi_ssm_mark_completed (ssm);
 +      return;
@@ -1382,10 +1405,10 @@ index 0000000..b377212
 +}
 diff --git i/libfprint/drivers/goodixspi.h w/libfprint/drivers/goodixspi.h
 new file mode 100644
-index 0000000..2c4153e
+index 0000000..f61e1c5
 --- /dev/null
 +++ w/libfprint/drivers/goodixspi.h
-@@ -0,0 +1,200 @@
+@@ -0,0 +1,205 @@
 +/*
 + * Goodix Milan-G SPI driver for libfprint
 + *
@@ -1460,6 +1483,11 @@ index 0000000..2c4153e
 +#define GOODIXSPI_FDT_UP_STATUS 0x0200
 +/* Sensor asks to be recalibrated. */
 +#define GOODIXSPI_IRQ_RECALIBRATE 0x0400
++/* The ISR's "state 0x0F" (18000a72d). Observed when FDT is armed for
++ * finger-down while the finger is still on the platen; it re-asserts at
++ * ~50 Hz and is not cleared by acking or by a full wake, only by completing
++ * the finger-up handshake. */
++#define GOODIXSPI_FDT_STATE_0F 0x0080
 +
 +/* FDT baseline calibration (docs/init-sequence.md 5.3/5.4). The 12 channel
 + * thresholds at 0x0084..0x009A must be derived from a measurement of this
