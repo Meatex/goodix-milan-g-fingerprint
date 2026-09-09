@@ -3,14 +3,17 @@
 == wake ==
   0x0126 = 0x0000
 == arm FDT finger-down ==
+  cmd 0xC1 issued (FDT armed)
+  baseline: 0x0126=0x0000  0x00C8=0x0000  0x0124=0x0000  0x0082=0x0000  0x000E=0x0000
 
 >>> TOUCH AND RELEASE THE SENSOR REPEATEDLY FOR 20 SECONDS <<<
 
-Traceback (most recent call last):
-  File "/home/skinny/Projects/fingerprint/probe/fdt_probe.py", line 164, in <module>
-    main()
-    ~~~~^^
-  File "/home/skinny/Projects/fingerprint/probe/fdt_probe.py", line 112, in main
-    last_c8 = baseline[0x00C8]
-              ^^^^^^^^
-NameError: name 'baseline' is not defined
+  [  0.06s] NEW STATUS 0x0080  state 0x0F
+
+== 1 edges in 20s; status histogram ==
+    0x0080  x1
+
+== verdict ==
+  Only 0x0080 (state 0x0F) ever fires, even acknowledged.
+  FDT is not arming properly -> the thresholds at 0x0084..0x009A
+  need real calibration (Milan_update_allbase).
