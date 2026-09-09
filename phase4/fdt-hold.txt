@@ -1,0 +1,16 @@
+== MODE: long hold ==
+  chipid 0x002208A4
+  calibrating (KEEP CLEAR)
+
+  >>> PRESS AND HOLD THE SENSOR NOW, AND DO NOT LIFT <<<
+
+  finger DOWN after 1858 ms (ignored [])
+  up thresholds: 4B4B 5353 7070 7777 5757 7E7E 5B5B 9999 8F00 9700 0000 0000
+  armed for lift (drained 0 pre-arm edges)
+  KEEP HOLDING for 20 s. Any 0x0200 below is SPURIOUS.
+
+    [hold] +    23.2 ms  0x0200  FDT FINGER UP
+
+  1 events while held; 1 were 0x0200 (spurious lifts)
+  earliest spurious lift at +23.2 ms after arming
+  -> 0x0200 alone does NOT mean the finger left the sensor
