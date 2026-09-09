@@ -38,11 +38,14 @@ echo "sysfs path    : $(readlink -f /sys/class/spidev/spidev0.0 2>/dev/null || e
 echo
 
 echo "############################################################"
-echo "#  PUT YOUR FINGER ON THE SENSOR WHEN IT SAYS SO           #"
+echo "#  WAIT for the 'finger status' prompt, THEN press and     #"
+echo "#  HOLD your finger on the sensor until it says captured.  #"
+echo "#  The driver now waits for you - take your time.          #"
 echo "############################################################"
 echo
 
 cd "$OUT"
+GOODIXSPI_DUMP_FRAME="$OUT/driver-frame-raw.bin" \
 LD_LIBRARY_PATH="$LF/builddir/libfprint" \
 	"$LF/builddir/examples/img-capture" "$OUT/driver-capture.pgm" 2>&1 |
 	tee "$OUT/driver-test.txt"
