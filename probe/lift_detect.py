@@ -66,9 +66,24 @@ def grab_frame(spi_fd, poller, int_fd):
             if not ok:
                 return None
             px = transpose(unpack12(frame))
-            return max(px) - min(px)
+            return frame_stats(px)
     return None
 
+
+def frame_stats(px):
+    """max-min saturates on stray pixels in both states, so also report
+    robust measures: the 5-95 percentile spread, the mean, and the standard
+    deviation. Ridges give structure a flat platen does not."""
+    s = sorted(px)
+    n = len(s)
+    mean = sum(px) / n
+    var = sum((p - mean) ** 2 for p in px) / n
+    return {
+        "contrast": s[-1] - s[0],
+        "spread": s[int(n * 0.95)] - s[int(n * 0.05)],
+        "mean": mean,
+        "std": var ** 0.5,
+    }
 
 def probe_down_arm(spi_fd, poller, int_fd, thresholds):
     """Arm for finger-down and report the first status, if any."""
@@ -125,35 +140,52 @@ def main():
         read_fdt_base(spi_fd)
         down_th = postprocess(read_fdt_base(spi_fd))
 
-        print("\n  baseline sample with platen CLEAR:", flush=True)
-        clear_contrast = grab_frame(spi_fd, poller, int_fd)
-        clear_status = probe_down_arm(spi_fd, poller, int_fd, down_th)
-        print(f"    contrast={clear_contrast}  down-arm status="
-              f"{'none' if clear_status is None else f'0x{clear_status:04X}'}", flush=True)
+        print("\n  baseline samples with platen CLEAR:", flush=True)
+        clear = [grab_frame(spi_fd, poller, int_fd) for _ in range(3)]
+        clear = [c for c in clear if c]
+        for c in clear:
+            print(f"    contrast={c['contrast']:5.0f} spread={c['spread']:5.0f} "
+                  f"mean={c['mean']:6.0f} std={c['std']:6.1f}", flush=True)
+        if not clear:
+            print("    no usable clear baseline; aborting", flush=True)
+            return
+        base = {k: sum(c[k] for c in clear) / len(clear) for k in clear[0]}
 
-        print(f"\n  >>> PRESS AND HOLD. Lift when it says LIFT (about halfway). <<<\n",
-              flush=True)
+        print("\n  >>> PRESS AND HOLD. Lift when told, about halfway. <<<\n", flush=True)
         time.sleep(2.0)
 
-        print(f"  {'t':>4}  {'contrast':>8}  {'down-arm':>9}   state", flush=True)
+        print(f"  {'t':>3}  {'contrast':>8} {'spread':>7} {'mean':>7} {'std':>7}   phase",
+              flush=True)
+        samples = []
         for i in range(SAMPLES):
             if i == SAMPLES // 2:
                 print("\n  >>> LIFT YOUR FINGER NOW <<<\n", flush=True)
-            contrast = grab_frame(spi_fd, poller, int_fd)
-            status = probe_down_arm(spi_fd, poller, int_fd, down_th)
-            hint = ""
-            if contrast is not None and clear_contrast is not None:
-                hint = "FINGER" if contrast > clear_contrast * 1.5 else "clear?"
-            print(f"  {i:>4}  {str(contrast):>8}  "
-                  f"{('none' if status is None else f'0x{status:04X}'):>9}   {hint}",
-                  flush=True)
+            st = grab_frame(spi_fd, poller, int_fd)
+            phase = "held" if i < SAMPLES // 2 else "lifted"
+            if st is None:
+                print(f"  {i:>3}  capture failed", flush=True)
+                continue
+            samples.append((phase, st))
+            print(f"  {i:>3}  {st['contrast']:8.0f} {st['spread']:7.0f} "
+                  f"{st['mean']:7.0f} {st['std']:7.1f}   {phase}", flush=True)
             time.sleep(INTERVAL)
 
-        print("\n== interpretation ==")
-        print("  Whichever column changes at the moment you lifted is the usable")
-        print("  lift signal. Contrast dropping to near the clear baseline means")
-        print("  image-based detection works; the down-arm status changing from")
-        print("  0x0080 to something else means arm-refusal works and is cheaper.")
+        print("\n== separation between held and lifted ==")
+        print(f"  {'metric':>9} {'clear':>9} {'held':>9} {'lifted':>9}  {'usable?':>8}")
+        for key in ("contrast", "spread", "mean", "std"):
+            held = [s[key] for p, s in samples if p == "held"]
+            lift = [s[key] for p, s in samples if p == "lifted"]
+            if not held or not lift:
+                continue
+            hmin, hmax = min(held), max(held)
+            lmin, lmax = min(lift), max(lift)
+            # Usable if the two ranges do not overlap at all.
+            usable = "YES" if (hmax < lmin or lmax < hmin) else "no"
+            print(f"  {key:>9} {base[key]:9.0f} "
+                  f"{sum(held)/len(held):9.0f} {sum(lift)/len(lift):9.0f}  {usable:>8}"
+                  f"   held[{hmin:.0f}..{hmax:.0f}] lifted[{lmin:.0f}..{lmax:.0f}]")
+        print("\n  A metric marked YES separates the two states with no overlap and")
+        print("  can drive lift detection directly. Anything else needs hysteresis.")
     finally:
         g.set_values(rst_fd, mask=1, bits=0)
         for fd in (spi_fd, int_fd, rst_fd, chip_fd):

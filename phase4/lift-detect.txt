@@ -1,0 +1,39 @@
+== bring-up ==
+  chipid 0x002208A4
+  calibrating (KEEP SENSOR CLEAR)
+
+  baseline sample with platen CLEAR:
+    contrast=2431  down-arm status=none
+
+  >>> PRESS AND HOLD. Lift when it says LIFT (about halfway). <<<
+
+     t  contrast   down-arm   state
+     0      2298       none   clear?
+     1      2308       none   clear?
+     2      2310       none   clear?
+     3      2330       none   clear?
+     4      2141       none   clear?
+     5      2129       none   clear?
+     6      2129       none   clear?
+     7      2115       none   clear?
+     8      2117       none   clear?
+     9      2101       none   clear?
+
+  >>> LIFT YOUR FINGER NOW <<<
+
+    10      2097       none   clear?
+    11      2437       none   clear?
+    12      2430       none   clear?
+    13      2435       none   clear?
+    14      2436       none   clear?
+    15      2437       none   clear?
+    16      2435       none   clear?
+    17      2436       none   clear?
+    18      2434       none   clear?
+    19      2440       none   clear?
+
+== interpretation ==
+  Whichever column changes at the moment you lifted is the usable
+  lift signal. Contrast dropping to near the clear baseline means
+  image-based detection works; the down-arm status changing from
+  0x0080 to something else means arm-refusal works and is cheaper.
