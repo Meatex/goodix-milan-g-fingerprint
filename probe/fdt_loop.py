@@ -150,12 +150,26 @@ def main():
             if crc_ok and hi > lo:
                 ok += 1
 
+        # The up thresholds must come from a baseline measured with the finger
+        # STILL ON the platen (Milan_GetFdtUpReg), not the clear-platen set
+        # used for finger-down. Arming up with the down set leaves the
+        # comparator already deviated, so no lift event can ever fire -- which
+        # is also what produces the 0x0080 "condition already true" storm.
+        up_base = read_fdt_base(spi_fd)
+        up_thresholds = postprocess(up_base)
+        print("  up thresholds (finger present): "
+              + " ".join(f"{t:04X}" for t in up_thresholds), flush=True)
+
         print("  now LIFT your finger", flush=True)
-        arm(spi_fd, poller, int_fd, FDT_UP, thresholds)
+        arm(spi_fd, poller, int_fd, FDT_UP, up_thresholds)
         if wait_status(spi_fd, poller, int_fd, 0x0200, 30.0) is None:
             print("  no finger-up within 30 s (continuing)", flush=True)
         else:
             print("  finger UP", flush=True)
+
+        # Back to the clear-platen set before arming down again.
+        for reg, value in zip(FDT_REGS, thresholds):
+            gx.write16(spi_fd, reg, value)
 
     print(f"\n== {ok}/{CYCLES} cycles produced a valid image ==")
     print(f"   images in {OUTDIR}")
