@@ -1,9 +1,9 @@
 diff --git i/libfprint/drivers/goodixspi.c w/libfprint/drivers/goodixspi.c
 new file mode 100644
-index 0000000..d80775b
+index 0000000..ad8fe1d
 --- /dev/null
 +++ w/libfprint/drivers/goodixspi.c
-@@ -0,0 +1,1481 @@
+@@ -0,0 +1,1498 @@
 +/*
 + * Goodix Milan-G SPI driver for libfprint
 + *
@@ -121,7 +121,8 @@ index 0000000..d80775b
 +  /* Why the current capture is running: submit it, learn the clear-platen
 +   * reference, or test whether the finger has gone. */
 +  gint     capture_purpose;
-+  guint16  present_spread;
++  guint16  spread_floor;
++  guint16  spread_peak;
 +  gint     lift_polls;
 +  /* backing store so the threshold writes can reuse the wrtable sub-ssm */
 +  GoodixSpiReg fdt_thresh_table[GOODIXSPI_FDT_CHANNELS];
@@ -1143,30 +1144,40 @@ index 0000000..d80775b
 +        {
 +          guint16 spread = goodixspi_frame_spread (self->pixels12);
 +
++          /* Track the extremes seen this session. The clear platen is a very
++           * stable floor (~583 +/- 3 measured), while a finger always reads
++           * higher - but how much higher depends on how hard it is pressed.
++           * An enrolment frame taken the instant FDT fires can be as low as
++           * 640 against a 585 floor, so a fixed fraction of it is useless:
++           * 75% of 640 is 480, below the floor, and the lift can never be
++           * detected. Compare against the floor instead. */
++          if (spread < self->spread_floor)
++            self->spread_floor = spread;
++          if (spread > self->spread_peak)
++            self->spread_peak = spread;
++
 +          if (self->capture_purpose == GOODIXSPI_CAPTURE_LIFTCHECK)
 +            {
-+              /* Threshold from the enrolment frame itself, which is by
-+               * definition a finger-present sample. Measured on hardware:
-+               * ~980 with a finger, ~585 clear, so 75% of the present value
-+               * sits comfortably between the two states. Deriving it this way
-+               * avoids taking a clear-platen reference frame at activation -
-+               * a capture there leaves the sensor unable to arm finger-down. */
-+              guint threshold = self->present_spread * GOODIXSPI_LIFT_FACTOR_PCT / 100;
++              guint near_floor = self->spread_floor * GOODIXSPI_LIFT_FLOOR_PCT / 100;
++              gboolean saw_finger =
++                self->spread_peak >= self->spread_floor * GOODIXSPI_LIFT_PRESENT_PCT / 100;
 +
-+              if (spread < threshold || ++self->lift_polls >= GOODIXSPI_LIFT_MAX_POLLS)
++              if ((saw_finger && spread <= near_floor) ||
++                  ++self->lift_polls >= GOODIXSPI_LIFT_MAX_POLLS)
 +                {
-+                  fp_info ("finger off (spread %u < %u after %d polls)",
-+                           spread, threshold, self->lift_polls);
++                  fp_info ("finger off (spread %u, floor %u, peak %u, %d polls)",
++                           spread, self->spread_floor, self->spread_peak,
++                           self->lift_polls);
 +                  fpi_ssm_jump_to_state (ssm, GX_CAP_FDT_DONE);
 +                  return;
 +                }
-+              fp_dbg ("still present (spread %u >= %u)", spread, threshold);
++              fp_dbg ("still present (spread %u, floor %u, need <= %u)",
++                      spread, self->spread_floor, near_floor);
 +              fpi_ssm_jump_to_state (ssm, GX_CAP_LIFT_DELAY);
 +              return;
 +            }
 +
-+          self->present_spread = spread;
-+          fp_info ("captured frame: spread %u", spread);
++          fp_info ("captured frame: spread %u (floor %u)", spread, self->spread_floor);
 +
 +          /* Raw capacitive samples are bright under a ridge; set the standard
 +           * flag so libfprint normalizes to dark-ridge-on-light convention. */
@@ -1194,6 +1205,7 @@ index 0000000..d80775b
 +      if (self->lift_before_down)
 +        {
 +          self->lift_before_down = FALSE;
++      self->spread_peak = 0;
 +          fp_dbg ("lift observed; arming finger-down again");
 +          fpi_ssm_jump_to_state (ssm, GX_CAP_FDT_DOWN_TABLE);
 +          return;
@@ -1409,6 +1421,7 @@ index 0000000..d80775b
 +      self->wake_attempts = 0;
 +      self->stale_events = 0;
 +      self->lift_before_down = FALSE;
++      self->spread_peak = 0;
 +      /* Each capture run starts by measuring the clear-platen baseline, then
 +       * continues into the finger-down arm. fdt_calibrated is not reused as
 +       * the gate: the up phase re-runs this same block with cal_target_up. */
@@ -1437,7 +1450,11 @@ index 0000000..d80775b
 +  self->irq_fd = -1;
 +
 +  self->frame_raw = g_malloc0 (GOODIXSPI_FRAME_LEN);
-+  self->pixels12 = g_malloc0 (GOODIXSPI_WIRE_LINES * GOODIXSPI_PIXELS_PER_LINE * sizeof (guint16));
++  self->pixels12 = g_malloc0 (GOODIXSPI_WIRE_LINES * GOODIXSPI_PIXELS_PER_LINE *
++                              sizeof (guint16));
++
++  /* Starts high so the first frame establishes the floor. */
++  self->spread_floor = G_MAXUINT16;
 +}
 +
 +static void
@@ -1487,10 +1504,10 @@ index 0000000..d80775b
 +}
 diff --git i/libfprint/drivers/goodixspi.h w/libfprint/drivers/goodixspi.h
 new file mode 100644
-index 0000000..8bf7113
+index 0000000..97f6bd6
 --- /dev/null
 +++ w/libfprint/drivers/goodixspi.h
-@@ -0,0 +1,228 @@
+@@ -0,0 +1,234 @@
 +/*
 + * Goodix Milan-G SPI driver for libfprint
 + *
@@ -1585,9 +1602,15 @@ index 0000000..8bf7113
 + * it, with no overlap between the two ranges across 20 samples. The
 + * reference is captured at activation while the platen is known clear, and a
 + * frame counts as "finger present" above the midpoint between the two. */
-+#define GOODIXSPI_LIFT_FACTOR_PCT 75    /* gone once spread < present * 0.75 */
++/* Lift once the spread comes back to within 3% of the lowest value seen,
++ * provided a finger was actually observed (peak at least 8% above floor).
++ * Measured: clear platen 580-586 (very stable), light touch 615-640, firm
++ * press 900-990. A fixed fraction of the enrolment frame does not work
++ * because a light first contact reads only just above the floor. */
++#define GOODIXSPI_LIFT_FLOOR_PCT 103
++#define GOODIXSPI_LIFT_PRESENT_PCT 108
 +#define GOODIXSPI_LIFT_POLL_MS 120
-+#define GOODIXSPI_LIFT_MAX_POLLS 100    /* ~12 s, then give up and report off */
++#define GOODIXSPI_LIFT_MAX_POLLS 60     /* ~7 s, then give up and report off */
 +
 +enum {
 +  GOODIXSPI_CAPTURE_ENROL = 0,   /* submit the image to libfprint */
