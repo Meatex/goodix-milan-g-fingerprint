@@ -1,9 +1,9 @@
 diff --git i/libfprint/drivers/goodixspi.c w/libfprint/drivers/goodixspi.c
 new file mode 100644
-index 0000000..ad8fe1d
+index 0000000..f05a2a1
 --- /dev/null
 +++ w/libfprint/drivers/goodixspi.c
-@@ -0,0 +1,1498 @@
+@@ -0,0 +1,1513 @@
 +/*
 + * Goodix Milan-G SPI driver for libfprint
 + *
@@ -968,16 +968,28 @@ index 0000000..ad8fe1d
 +      return;
 +
 +    case GX_CAP_FDT_DOWN_DECIDE:
-+      /* Arming writes ~25 registers and issues cmd 0xC1, and those edges land
-+       * after the pre-arm drain. Anything this soon is that artifact, not a
-+       * finger; accepting it desynchronises the machine from the platen. */
-+      if (g_get_monotonic_time () - self->armed_at_us < GOODIXSPI_FDT_SETTLE_US &&
-+          self->stale_events < GOODIXSPI_FDT_MAX_STALE)
++      /* The arm itself produces an event ~24 ms later that is indistinguishable
++       * from a real press (it reports 0x0002 too), so anything inside the
++       * settle window is discarded and the arm reissued. */
++      if (g_get_monotonic_time () - self->armed_at_us < GOODIXSPI_FDT_SETTLE_US)
 +        {
 +          self->stale_events++;
 +          fp_dbg ("discarding 0x%04x %" G_GINT64_FORMAT " us after arming (stale #%d)",
 +                  self->fdt_status,
 +                  g_get_monotonic_time () - self->armed_at_us, self->stale_events);
++
++          /* Re-arming alone keeps producing the same artifact, so after a few
++           * rounds stop spinning and do the full clear + wake + reprogram.
++           * Never fall through and accept the artifact as a press: that
++           * captures an empty platen and fails minutiae detection, which is
++           * what made enrolment stall for seconds at a time. */
++          if (self->stale_events >= GOODIXSPI_FDT_MAX_STALE)
++            {
++              fp_dbg ("%d stale arms; recovering", self->stale_events);
++              self->stale_events = 0;
++              fpi_ssm_jump_to_state (ssm, GX_CAP_FDT_DOWN_RECOVER);
++              return;
++            }
 +          fpi_ssm_jump_to_state (ssm, GX_CAP_FDT_DOWN_ARM);
 +          return;
 +        }
@@ -1159,10 +1171,13 @@ index 0000000..ad8fe1d
 +          if (self->capture_purpose == GOODIXSPI_CAPTURE_LIFTCHECK)
 +            {
 +              guint near_floor = self->spread_floor * GOODIXSPI_LIFT_FLOOR_PCT / 100;
-+              gboolean saw_finger =
-+                self->spread_peak >= self->spread_floor * GOODIXSPI_LIFT_PRESENT_PCT / 100;
 +
-+              if ((saw_finger && spread <= near_floor) ||
++              /* No "did we really see a finger" gate: we only reach this state
++               * after FDT reported a press and a frame was captured from it.
++               * The gate used to require a peak 8% above the floor, which a
++               * light contact (618 against a 585 floor) never reached, so the
++               * lift went unnoticed until the finger was pressed again. */
++              if (spread <= near_floor ||
 +                  ++self->lift_polls >= GOODIXSPI_LIFT_MAX_POLLS)
 +                {
 +                  fp_info ("finger off (spread %u, floor %u, peak %u, %d polls)",
@@ -1504,10 +1519,10 @@ index 0000000..ad8fe1d
 +}
 diff --git i/libfprint/drivers/goodixspi.h w/libfprint/drivers/goodixspi.h
 new file mode 100644
-index 0000000..97f6bd6
+index 0000000..f9ab0f9
 --- /dev/null
 +++ w/libfprint/drivers/goodixspi.h
-@@ -0,0 +1,234 @@
+@@ -0,0 +1,233 @@
 +/*
 + * Goodix Milan-G SPI driver for libfprint
 + *
@@ -1595,7 +1610,7 @@ index 0000000..97f6bd6
 + * sensor. A real press or lift is orders of magnitude slower. */
 +#define GOODIXSPI_FDT_SETTLE_US (100 * 1000)
 +/* Bound on consecutive discards so a pathological edge storm cannot wedge. */
-+#define GOODIXSPI_FDT_MAX_STALE 20
++#define GOODIXSPI_FDT_MAX_STALE 6
 +
 +/* Lift detection by frame statistics. Measured on hardware: the 5-95
 + * percentile spread reads ~585 on a clear platen and ~980 with a finger on
@@ -1608,7 +1623,6 @@ index 0000000..97f6bd6
 + * press 900-990. A fixed fraction of the enrolment frame does not work
 + * because a light first contact reads only just above the floor. */
 +#define GOODIXSPI_LIFT_FLOOR_PCT 103
-+#define GOODIXSPI_LIFT_PRESENT_PCT 108
 +#define GOODIXSPI_LIFT_POLL_MS 120
 +#define GOODIXSPI_LIFT_MAX_POLLS 60     /* ~7 s, then give up and report off */
 +
