@@ -1,0 +1,1503 @@
+diff --git i/libfprint/drivers/goodixspi.c w/libfprint/drivers/goodixspi.c
+new file mode 100644
+index 0000000..9e419b0
+--- /dev/null
++++ w/libfprint/drivers/goodixspi.c
+@@ -0,0 +1,1269 @@
++/*
++ * Goodix Milan-G SPI driver for libfprint
++ *
++ * Copyright (C) 2025 The Fingerprint Reverse-Engineering Project
++ *
++ * This library is free software; you can redistribute it and/or
++ * modify it under the terms of the GNU Lesser General Public
++ * License as published by the Free Software Foundation; either
++ * version 2.1 of the License, or (at your option) any later version.
++ *
++ * This library is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
++ * Lesser General Public License for more details.
++ *
++ * You should have received a copy of the GNU Lesser General Public
++ * License along with this library; if not, write to the Free Software
++ * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
++ */
++
++/*
++ * Goodix Milan-G (ACPI GXFP3200) capacitive strip sensor, as found on the
++ * ASUS ZenBook Flip S UX370UAR. The wire protocol and capture sequence are
++ * fully reverse engineered (docs/protocol-audit.md, docs/capture-sequence.md,
++ * docs/init-sequence.md, docs/capture-review.md) and validated end-to-end by
++ * probe/capture_image.py, which produced a real fingerprint image. This
++ * driver is a transcription of that known-good sequence into an FpiSsm.
++ *
++ * There is no OTP read, no calibration and no finger-detect (FDT) command
++ * implemented: docs/init-sequence.md section 3 shows OTP only tunes finger-
++ * detect sensitivity and a gain register, and is safe to skip entirely for
++ * raw frame acquisition. Since this driver has no way to tell "finger
++ * present" apart from "capture requested", every AWAIT_FINGER_ON transition
++ * runs one complete device_enable + wake + arm + trigger + read cycle and
++ * reports the resulting frame immediately, matching FP_SCAN_TYPE_PRESS.
++ */
++
++#define FP_COMPONENT "goodixspi"
++
++#include "drivers_api.h"
++#include "goodixspi.h"
++
++#include <errno.h>
++#include <fcntl.h>
++#include <glib-unix.h>
++#include <linux/gpio.h>
++#include <linux/spi/spidev.h>
++#include <poll.h>
++#include <sys/ioctl.h>
++#include <unistd.h>
++
++struct _FpiDeviceGoodixSpi
++{
++  FpImageDevice parent;
++
++  /* fds owned for the lifetime of img_open()/img_close() */
++  int spi_fd;
++  int gpio_chip_fd;
++  int reset_fd;
++  int irq_fd;
++
++  /* the single in-flight capture ssm, or NULL; used for deactivate() */
++  FpiSsm  *capture_ssm;
++  gboolean deactivating;
++
++  /* GLib main loop sources used while parked waiting for a GPIO edge (frame
++   * ready or an FDT event); both are 0 when not waiting. irq_timed_out is
++   * set by the timeout callback so the resuming state can tell an edge
++   * apart from an expired budget without the callback dictating the
++   * per-phase failure/fallback behaviour itself. */
++  guint    irq_source_id;
++  guint    irq_timeout_id;
++  gboolean irq_timed_out;
++
++  /* retry counters, reset by change_state() before each capture attempt */
++  gint chipid_attempts;
++  gint wake_attempts;
++
++  /* scratch for register reads (chip id needs 4 bytes, everything else 2) */
++  guint8  reg_scratch[4];
++  guint16 capture_status;
++  guint16 fdt_status;
++  gint64  capture_deadline_us;
++
++  /* FDT thresholds measured from this unit's own baseline. Registers
++   * 0x0084..0x009A are a calibration *result*, not constants: the values in
++   * the DlCfg type-2 table belong to whatever unit Goodix calibrated, and on
++   * other units the comparator never trips. Measured once per activation. */
++  guint8   fdt_base_raw[GOODIXSPI_FDT_CHANNELS * 2];
++  guint16  fdt_thresholds[GOODIXSPI_FDT_CHANNELS];
++  gboolean fdt_calibrated;
++  gint     fdt_base_passes;
++  /* backing store so the threshold writes can reuse the wrtable sub-ssm */
++  GoodixSpiReg fdt_thresh_table[GOODIXSPI_FDT_CHANNELS];
++
++  /* fixed-size buffers for the known Milan G geometry, allocated once */
++  guint8  *frame_raw;  /* GOODIXSPI_FRAME_LEN bytes */
++  guint16 *pixels12;   /* GOODIXSPI_WIRE_LINES * GOODIXSPI_PIXELS_PER_LINE, transposed */
++};
++
++G_DECLARE_FINAL_TYPE (FpiDeviceGoodixSpi, fpi_device_goodixspi, FPI, DEVICE_GOODIXSPI, FpImageDevice);
++G_DEFINE_TYPE (FpiDeviceGoodixSpi, fpi_device_goodixspi, FP_TYPE_IMAGE_DEVICE);
++
++static inline guint16
++goodixspi_be16 (const guint8 *buf)
++{
++  return ((guint16) buf[0] << 8) | buf[1];
++}
++
++/* ---- low level wire primitives (docs/protocol-audit.md #8) ---- */
++
++/* Frame 4: F0 addr_hi addr_lo 00 01 val_hi val_lo, 7 bytes, one CS. */
++static void
++goodixspi_do_write16 (FpiSsm *ssm, FpDevice *dev, guint16 addr, guint16 value)
++{
++  FpiDeviceGoodixSpi *self = FPI_DEVICE_GOODIXSPI (dev);
++  FpiSpiTransfer *xfer = fpi_spi_transfer_new (dev, self->spi_fd);
++
++  xfer->ssm = ssm;
++  fpi_spi_transfer_write (xfer, 7);
++  xfer->buffer_wr[0] = GOODIXSPI_SPI_WRITE_FLAG;
++  xfer->buffer_wr[1] = (addr >> 8) & 0xFF;
++  xfer->buffer_wr[2] = addr & 0xFF;
++  xfer->buffer_wr[3] = 0x00;
++  xfer->buffer_wr[4] = 0x01;
++  xfer->buffer_wr[5] = (value >> 8) & 0xFF;
++  xfer->buffer_wr[6] = value & 0xFF;
++  fpi_spi_transfer_submit (xfer, fpi_device_get_cancellable (dev), fpi_ssm_spi_transfer_cb, NULL);
++}
++
++/* Frame 1: [cmd], 1 byte, one CS. */
++static void
++goodixspi_do_cmd (FpiSsm *ssm, FpDevice *dev, guint8 cmd)
++{
++  FpiDeviceGoodixSpi *self = FPI_DEVICE_GOODIXSPI (dev);
++  FpiSpiTransfer *xfer = fpi_spi_transfer_new (dev, self->spi_fd);
++
++  xfer->ssm = ssm;
++  fpi_spi_transfer_write (xfer, 1);
++  xfer->buffer_wr[0] = cmd;
++  fpi_spi_transfer_submit (xfer, fpi_device_get_cancellable (dev), fpi_ssm_spi_transfer_cb, NULL);
++}
++
++/* Frames 2+3: F0 addr_hi addr_lo (own CS), then F1 + N read bytes (own CS).
++ * A read is therefore always two separate CS assertions; the F1 byte and the
++ * burst it introduces are two transfers inside that second, single ioctl. */
++enum {
++  GOODIXSPI_READ_SET_ADDR,
++  GOODIXSPI_READ_BURST,
++  GOODIXSPI_READ_NSTATES
++};
++
++typedef struct
++{
++  guint16 addr;
++  guint8 *buf;
++  gsize   len;
++} GoodixSpiReadCtx;
++
++static void
++goodixspi_read_handler (FpiSsm *ssm, FpDevice *dev)
++{
++  FpiDeviceGoodixSpi *self = FPI_DEVICE_GOODIXSPI (dev);
++  GoodixSpiReadCtx *ctx = fpi_ssm_get_data (ssm);
++  FpiSpiTransfer *xfer;
++
++  switch (fpi_ssm_get_cur_state (ssm))
++    {
++    case GOODIXSPI_READ_SET_ADDR:
++      xfer = fpi_spi_transfer_new (dev, self->spi_fd);
++      xfer->ssm = ssm;
++      fpi_spi_transfer_write (xfer, 3);
++      xfer->buffer_wr[0] = GOODIXSPI_SPI_WRITE_FLAG;
++      xfer->buffer_wr[1] = (ctx->addr >> 8) & 0xFF;
++      xfer->buffer_wr[2] = ctx->addr & 0xFF;
++      fpi_spi_transfer_submit (xfer, fpi_device_get_cancellable (dev), fpi_ssm_spi_transfer_cb, NULL);
++      return;
++
++    case GOODIXSPI_READ_BURST:
++      xfer = fpi_spi_transfer_new (dev, self->spi_fd);
++      xfer->ssm = ssm;
++      fpi_spi_transfer_write (xfer, 1);
++      xfer->buffer_wr[0] = GOODIXSPI_SPI_READ_FLAG;
++      fpi_spi_transfer_read_full (xfer, ctx->buf, ctx->len, NULL);
++      fpi_spi_transfer_submit (xfer, fpi_device_get_cancellable (dev), fpi_ssm_spi_transfer_cb, NULL);
++      return;
++    }
++}
++
++static FpiSsm *
++goodixspi_read_new (FpDevice *dev, guint16 addr, guint8 *buf, gsize len)
++{
++  FpiSsm *ssm = fpi_ssm_new (dev, goodixspi_read_handler, GOODIXSPI_READ_NSTATES);
++  GoodixSpiReadCtx *ctx = g_new (GoodixSpiReadCtx, 1);
++
++  ctx->addr = addr;
++  ctx->buf = buf;
++  ctx->len = len;
++  fpi_ssm_set_data (ssm, ctx, g_free);
++
++  return ssm;
++}
++
++/* Register tables are always written one write16 at a time (no bulk-write
++ * frame exists in the vendor driver, docs/init-sequence.md section 4). */
++enum {
++  GOODIXSPI_WRTABLE_WRITE,
++  GOODIXSPI_WRTABLE_ITERATE,
++  GOODIXSPI_WRTABLE_NSTATES
++};
++
++typedef struct
++{
++  const GoodixSpiReg *table;
++  guint                count;
++  guint                index;
++  gboolean             force_scramble_off;
++} GoodixSpiWrTableCtx;
++
++static void
++goodixspi_wrtable_handler (FpiSsm *ssm, FpDevice *dev)
++{
++  GoodixSpiWrTableCtx *ctx = fpi_ssm_get_data (ssm);
++  guint16 addr, value;
++
++  switch (fpi_ssm_get_cur_state (ssm))
++    {
++    case GOODIXSPI_WRTABLE_WRITE:
++      addr = ctx->table[ctx->index].addr;
++      value = ctx->table[ctx->index].value;
++      if (ctx->force_scramble_off && addr == GOODIXSPI_REG_SCRAMBLE)
++        value = 0x0000;
++      goodixspi_do_write16 (ssm, dev, addr, value);
++      return;
++
++    case GOODIXSPI_WRTABLE_ITERATE:
++      ctx->index += 1;
++      if (ctx->index < ctx->count)
++        {
++          fpi_ssm_jump_to_state (ssm, GOODIXSPI_WRTABLE_WRITE);
++          return;
++        }
++      fpi_ssm_mark_completed (ssm);
++      return;
++    }
++}
++
++static FpiSsm *
++goodixspi_wrtable_new (FpDevice *dev, const GoodixSpiReg *table, guint count, gboolean force_scramble_off)
++{
++  FpiSsm *ssm = fpi_ssm_new (dev, goodixspi_wrtable_handler, GOODIXSPI_WRTABLE_NSTATES);
++  GoodixSpiWrTableCtx *ctx = g_new0 (GoodixSpiWrTableCtx, 1);
++
++  ctx->table = table;
++  ctx->count = count;
++  ctx->force_scramble_off = force_scramble_off;
++  fpi_ssm_set_data (ssm, ctx, g_free);
++
++  return ssm;
++}
++
++/* Post-processor 0x18000ae34: turn 12 raw baseline words into the 12 channel
++ * threshold registers. The main channels duplicate the threshold byte into
++ * both halves; channels 8 and 9 keep only the high byte and 10/11 are zeroed,
++ * which is exactly the shape of the vendor's static table and is how we know
++ * the transform is right. */
++static void
++goodixspi_compute_fdt_thresholds (FpiDeviceGoodixSpi *self)
++{
++  for (guint i = 0; i < GOODIXSPI_FDT_CHANNELS; i++)
++    {
++      guint16 w = goodixspi_be16 (self->fdt_base_raw + i * 2);
++      guint32 v;
++
++      if (i >= 10)
++        v = 0;
++      else if (i >= 8)
++        v = (guint32) (w & 0xFFFE) << 7;
++      else
++        v = ((guint32) (w & 0xFFFE) * 0x80) + (w >> 1);
++
++      self->fdt_thresholds[i] = (guint16) (v & 0xFFFF);
++    }
++}
++
++/* Write the measured thresholds to 0x0084..0x009A (0x18000c764). Built as a
++ * table so it reuses the verified wrtable sub-ssm. */
++static FpiSsm *
++goodixspi_write_thresholds_new (FpDevice *dev, FpiDeviceGoodixSpi *self)
++{
++  for (guint i = 0; i < GOODIXSPI_FDT_CHANNELS; i++)
++    {
++      self->fdt_thresh_table[i].addr = GOODIXSPI_REG_FDT_THRESH0 + 2 * i;
++      self->fdt_thresh_table[i].value = self->fdt_thresholds[i];
++    }
++
++  return goodixspi_wrtable_new (dev, self->fdt_thresh_table,
++                                GOODIXSPI_FDT_CHANNELS, FALSE);
++}
++
++/* ---- GPIO v2 chardev helpers ---- */
++
++static int
++goodixspi_gpio_request_line (int chip_fd, guint32 offset, guint64 flags,
++                             const gchar *consumer, guint64 initial_value,
++                             GError **error)
++{
++  struct gpio_v2_line_request req = { 0 };
++
++  req.offsets[0] = offset;
++  req.num_lines = 1;
++  g_strlcpy (req.consumer, consumer, sizeof (req.consumer));
++  req.config.flags = flags;
++
++  if (flags & GPIO_V2_LINE_FLAG_OUTPUT)
++    {
++      req.config.num_attrs = 1;
++      req.config.attrs[0].attr.id = GPIO_V2_LINE_ATTR_ID_OUTPUT_VALUES;
++      req.config.attrs[0].attr.values = initial_value;
++      req.config.attrs[0].mask = 1;
++    }
++
++  if (ioctl (chip_fd, GPIO_V2_GET_LINE_IOCTL, &req) < 0)
++    {
++      g_set_error (error, G_IO_ERROR, g_io_error_from_errno (errno),
++                  "failed to request gpio line %u", offset);
++      return -1;
++    }
++
++  return req.fd;
++}
++
++static gboolean
++goodixspi_gpio_set (int line_fd, guint value, GError **error)
++{
++  struct gpio_v2_line_values vals = { .bits = value ? 1 : 0, .mask = 1 };
++
++  if (ioctl (line_fd, GPIO_V2_LINE_SET_VALUES_IOCTL, &vals) < 0)
++    {
++      g_set_error (error, G_IO_ERROR, g_io_error_from_errno (errno),
++                  "failed to set gpio line value");
++      return FALSE;
++    }
++
++  return TRUE;
++}
++
++/* Discard any edge events already queued on the interrupt line before arming
++ * a new capture, mirroring probe/capture_image.py's poll(0) drain loop. */
++static void
++goodixspi_drain_irq (FpiDeviceGoodixSpi *self)
++{
++  struct pollfd pfd = { .fd = self->irq_fd, .events = POLLIN };
++  struct gpio_v2_line_event ev;
++
++  while (poll (&pfd, 1, 0) > 0 && (pfd.revents & POLLIN))
++    {
++      if (read (self->irq_fd, &ev, sizeof (ev)) <= 0)
++        break;
++    }
++}
++
++/* ---- GPIO edge wait, integrated into the GLib main loop ---- */
++
++static gboolean
++goodixspi_irq_fd_cb (gint fd, GIOCondition condition, gpointer user_data)
++{
++  FpiSsm *ssm = user_data;
++  FpiDeviceGoodixSpi *self = FPI_DEVICE_GOODIXSPI (fpi_ssm_get_device (ssm));
++  struct gpio_v2_line_event ev;
++
++  if (self->irq_timeout_id)
++    {
++      g_source_remove (self->irq_timeout_id);
++      self->irq_timeout_id = 0;
++    }
++  self->irq_source_id = 0;
++
++  if (read (fd, &ev, sizeof (ev)) < 0 && errno != EAGAIN)
++    fp_warn ("failed to read gpio event: %s", g_strerror (errno));
++
++  fpi_ssm_next_state (ssm);
++
++  return G_SOURCE_REMOVE;
++}
++
++static gboolean
++goodixspi_irq_timeout_cb (gpointer user_data)
++{
++  FpiSsm *ssm = user_data;
++  FpiDeviceGoodixSpi *self = FPI_DEVICE_GOODIXSPI (fpi_ssm_get_device (ssm));
++
++  if (self->irq_source_id)
++    {
++      g_source_remove (self->irq_source_id);
++      self->irq_source_id = 0;
++    }
++  self->irq_timeout_id = 0;
++  self->irq_timed_out = TRUE;
++
++  fpi_ssm_next_state (ssm);
++
++  return G_SOURCE_REMOVE;
++}
++
++/* Arms a wait for the next GPIO edge on the interrupt line. timeout_us == 0
++ * waits indefinitely (used for the finger-down wait, where the user may take
++ * an arbitrary amount of time); otherwise the timeout callback resumes the
++ * ssm with irq_timed_out set instead of failing it directly, since whether a
++ * timeout is fatal is specific to the phase that armed the wait. */
++static void
++goodixspi_arm_irq_wait (FpiDeviceGoodixSpi *self, FpiSsm *ssm, gint64 timeout_us)
++{
++  self->irq_timed_out = FALSE;
++  self->irq_source_id = g_unix_fd_add (self->irq_fd, G_IO_IN, goodixspi_irq_fd_cb, ssm);
++  if (timeout_us > 0)
++    self->irq_timeout_id = g_timeout_add ((guint) (timeout_us / 1000 + 1),
++                                          goodixspi_irq_timeout_cb, ssm);
++}
++
++/* ---- frame decode: CRC-32/MPEG-2, 12-bit unpack, transpose ---- */
++
++/* poly 0x04C11DB7, init 0xFFFFFFFF, MSB-first, no reflection, no final xor.
++ * The stored value is two big-endian 16-bit halves, low half first. */
++static gboolean
++goodixspi_check_crc (const guint8 *frame)
++{
++  guint32 crc = 0xFFFFFFFF;
++  guint32 expected;
++  gsize i;
++  gint bit;
++
++  for (i = 0; i < GOODIXSPI_PAYLOAD_LEN; i++)
++    {
++      crc ^= ((guint32) frame[i]) << 24;
++      for (bit = 0; bit < 8; bit++)
++        {
++          if (crc & 0x80000000)
++            crc = (crc << 1) ^ 0x04C11DB7;
++          else
++            crc <<= 1;
++        }
++    }
++
++  expected = ((guint32) frame[GOODIXSPI_PAYLOAD_LEN + 2] << 24) |
++             ((guint32) frame[GOODIXSPI_PAYLOAD_LEN + 3] << 16) |
++             ((guint32) frame[GOODIXSPI_PAYLOAD_LEN + 0] << 8) |
++             frame[GOODIXSPI_PAYLOAD_LEN + 1];
++
++  return crc == expected;
++}
++
++/* Each of the 176 wire lines occupies 102 bytes, of which only the first 82
++ * carry pixels (54 per line: 13 groups of 4 from 6 bytes, plus a 2-pixel
++ * 4-byte tail). Writes straight into the transposed layout
++ * (out[x*176 + line] = pixel x of wire line "line"), so no separate
++ * transpose pass or intermediate buffer is needed. */
++static void
++goodixspi_unpack_frame (const guint8 *frame, guint16 *out)
++{
++  guint line;
++
++  for (line = 0; line < GOODIXSPI_WIRE_LINES; line++)
++    {
++      const guint8 *row = frame + line * GOODIXSPI_ROW_STRIDE;
++      guint x = 0;
++      guint pos = 0;
++
++      while (x < GOODIXSPI_PIXELS_PER_LINE)
++        {
++          if (GOODIXSPI_PIXELS_PER_LINE - x == 2)
++            {
++              guint8 b0 = row[pos + 0];
++              guint8 b1 = row[pos + 1];
++              guint8 b3 = row[pos + 3];
++
++              out[(x + 0) * GOODIXSPI_WIRE_LINES + line] = ((guint16) (b0 & 0x0F) << 8) | b1;
++              out[(x + 1) * GOODIXSPI_WIRE_LINES + line] = ((guint16) b3 << 4) | (b0 >> 4);
++              x += 2;
++              pos += 4;
++            }
++          else
++            {
++              guint8 b0 = row[pos + 0];
++              guint8 b1 = row[pos + 1];
++              guint8 b2 = row[pos + 2];
++              guint8 b3 = row[pos + 3];
++              guint8 b4 = row[pos + 4];
++              guint8 b5 = row[pos + 5];
++
++              out[(x + 0) * GOODIXSPI_WIRE_LINES + line] = ((guint16) (b0 & 0x0F) << 8) | b1;
++              out[(x + 1) * GOODIXSPI_WIRE_LINES + line] = ((guint16) b3 << 4) | (b0 >> 4);
++              out[(x + 2) * GOODIXSPI_WIRE_LINES + line] = ((guint16) (b5 & 0x0F) << 8) | b2;
++              out[(x + 3) * GOODIXSPI_WIRE_LINES + line] = ((guint16) b4 << 4) | (b5 >> 4);
++              x += 4;
++              pos += 6;
++            }
++        }
++    }
++}
++
++/* ---- capture state machine: device_enable + wake + arm + trigger + read --- */
++
++enum {
++  /* device_enable (docs/capture-sequence.md section 1, probe/capture_image.py
++   * device_enable()): reset pulse, 0x0124/0x0204 writes, cmd 0xC0, settle,
++   * read+verify chip id. */
++  GX_CAP_RESET_SET1,
++  GX_CAP_RESET_SET0,
++  GX_CAP_RESET_SET1B,
++  GX_CAP_WRITE_ENABLE_0124,
++  GX_CAP_WRITE_ENABLE_0204,
++  GX_CAP_ENABLE_CMD_C0,
++  GX_CAP_ENABLE_SETTLE,
++  GX_CAP_READ_CHIPID,
++  GX_CAP_CHECK_CHIPID,
++
++  /* wake (docs/capture-sequence.md section 6.D, probe/capture_image.py
++   * wake()): cmd 0xC0 + poll 0x000E, conditional DlCfg type-2, clear irq. */
++  GX_CAP_WAKE_CMD_C0,
++  GX_CAP_WAKE_DELAY,
++  GX_CAP_WAKE_READ_0E,
++  GX_CAP_WAKE_CHECK_0E,
++  GX_CAP_WAKE_READ_0126,
++  GX_CAP_WAKE_CHECK_0126,
++  GX_CAP_WAKE_WRITE_DLCFG2,
++  GX_CAP_WAKE_CLEAR_IRQ,
++
++  /* FDT baseline calibration (docs/init-sequence.md 5.4). Runs once per
++   * activation, before the first arm, while the platen is guaranteed clear. */
++  GX_CAP_CAL_CFG_TABLE,
++  GX_CAP_CAL_CMD_C1,
++  GX_CAP_CAL_DELAY_C1,
++  GX_CAP_CAL_CMD_A1,
++  GX_CAP_CAL_DELAY_A1,
++  GX_CAP_CAL_CMD_C0,
++  GX_CAP_CAL_DELAY_C0,
++  GX_CAP_CAL_READ_BASE,
++  GX_CAP_CAL_NEXT_PASS,
++  GX_CAP_CAL_WRITE_THRESH,
++
++  /* Milan_SetWaitFingerDown (0x18000c518): arm FDT and wait for the finger
++   * to land before running the existing capture path below. */
++  GX_CAP_FDT_DOWN_TABLE,
++  GX_CAP_FDT_DOWN_0228,
++  GX_CAP_FDT_DOWN_DRAIN,
++  GX_CAP_FDT_DOWN_ARM,
++  GX_CAP_FDT_WAIT_DOWN,
++  GX_CAP_FDT_READ_DOWN,
++  GX_CAP_FDT_CHECK_DOWN,
++  GX_CAP_FDT_DOWN_DECIDE,
++
++  /* arm + trigger (probe/capture_image.py capture_once()): mode-5 table,
++   * 0x0066 rewrite, drain stale edges, 0xC2, 1ms, fire. */
++  GX_CAP_ARM_TABLE,
++  GX_CAP_ARM_0066,
++  GX_CAP_DRAIN_STALE_IRQ,
++  GX_CAP_TRIGGER_CMD,
++  GX_CAP_TRIGGER_DELAY,
++  GX_CAP_TRIGGER_FIRE,
++
++  /* wait for the frame-ready interrupt, verify status, ack, burst read */
++  GX_CAP_WAIT_IRQ,
++  GX_CAP_READ_STATUS,
++  GX_CAP_CHECK_STATUS,
++  GX_CAP_ACK_IRQ,
++  GX_CAP_READ_FRAME,
++  GX_CAP_PROCESS,
++
++  /* Milan_SetWaitFingerUp (0x18000c614), the mirror of the block above: arm
++   * FDT for lift, wait (bounded), ack, report finger off. */
++  GX_CAP_FDT_UP_TABLE,
++  GX_CAP_FDT_UP_DRAIN,
++  GX_CAP_FDT_UP_ARM,
++  GX_CAP_FDT_WAIT_UP,
++  GX_CAP_FDT_CHECK_UP,
++  GX_CAP_FDT_ACK_UP,
++  GX_CAP_FDT_UP_DECIDE,
++  GX_CAP_FDT_DONE,
++
++  GX_CAP_NSTATES
++};
++
++static void
++goodixspi_capture_handler (FpiSsm *ssm, FpDevice *dev)
++{
++  FpiDeviceGoodixSpi *self = FPI_DEVICE_GOODIXSPI (dev);
++  GError *error = NULL;
++  FpiSsm *chld = NULL;
++  guint16 val;
++
++  if (self->deactivating)
++    {
++      fpi_ssm_mark_completed (ssm);
++      return;
++    }
++
++  switch (fpi_ssm_get_cur_state (ssm))
++    {
++    case GX_CAP_RESET_SET1:
++      if (!goodixspi_gpio_set (self->reset_fd, 1, &error))
++        {
++          fpi_ssm_mark_failed (ssm, error);
++          return;
++        }
++      fpi_ssm_next_state_delayed (ssm, 1);
++      return;
++
++    case GX_CAP_RESET_SET0:
++      if (!goodixspi_gpio_set (self->reset_fd, 0, &error))
++        {
++          fpi_ssm_mark_failed (ssm, error);
++          return;
++        }
++      fpi_ssm_next_state_delayed (ssm, 1);
++      return;
++
++    case GX_CAP_RESET_SET1B:
++      /* final 1ms edge delay + the extra 10ms settle done after the pulse */
++      if (!goodixspi_gpio_set (self->reset_fd, 1, &error))
++        {
++          fpi_ssm_mark_failed (ssm, error);
++          return;
++        }
++      fpi_ssm_next_state_delayed (ssm, 11);
++      return;
++
++    case GX_CAP_WRITE_ENABLE_0124:
++      goodixspi_do_write16 (ssm, dev, GOODIXSPI_REG_ENABLE_MODE, 0x0500);
++      return;
++
++    case GX_CAP_WRITE_ENABLE_0204:
++      goodixspi_do_write16 (ssm, dev, GOODIXSPI_REG_ENABLE_STATE, 0x0000);
++      return;
++
++    case GX_CAP_ENABLE_CMD_C0:
++      goodixspi_do_cmd (ssm, dev, GOODIXSPI_CMD_WAKE);
++      return;
++
++    case GX_CAP_ENABLE_SETTLE:
++      fpi_ssm_next_state_delayed (ssm, 10);
++      return;
++
++    case GX_CAP_READ_CHIPID:
++      chld = goodixspi_read_new (dev, GOODIXSPI_REG_CHIPID, self->reg_scratch, 4);
++      fpi_ssm_start_subsm (ssm, chld);
++      return;
++
++    case GX_CAP_CHECK_CHIPID:
++      {
++        const guint8 *b = self->reg_scratch;
++        guint32 chipid = ((guint32) b[2] << 24) | ((guint32) b[3] << 16) |
++                         ((guint32) b[0] << 8) | b[1];
++
++        if (chipid == 0)
++          {
++            self->chipid_attempts += 1;
++            if (self->chipid_attempts < GOODIXSPI_CHIPID_MAX_ATTEMPTS)
++              {
++                fpi_ssm_jump_to_state (ssm, GX_CAP_READ_CHIPID);
++                return;
++              }
++            error = fpi_device_error_new_msg (FP_DEVICE_ERROR_PROTO,
++                                              "no chip id after %d attempts",
++                                              GOODIXSPI_CHIPID_MAX_ATTEMPTS);
++            fpi_ssm_mark_failed (ssm, error);
++            return;
++          }
++
++        if ((chipid >> 8) != GOODIXSPI_CHIPID_FAMILY)
++          {
++            error = fpi_device_error_new_msg (FP_DEVICE_ERROR_NOT_SUPPORTED,
++                                              "unexpected chip id family 0x%04x (expected 0x%04x)",
++                                              (guint) (chipid >> 8), (guint) GOODIXSPI_CHIPID_FAMILY);
++            fpi_ssm_mark_failed (ssm, error);
++            return;
++          }
++
++        fpi_ssm_next_state (ssm);
++        return;
++      }
++
++    case GX_CAP_WAKE_CMD_C0:
++      goodixspi_do_cmd (ssm, dev, GOODIXSPI_CMD_WAKE);
++      return;
++
++    case GX_CAP_WAKE_DELAY:
++      fpi_ssm_next_state_delayed (ssm, 1);
++      return;
++
++    case GX_CAP_WAKE_READ_0E:
++      chld = goodixspi_read_new (dev, GOODIXSPI_REG_WAKE_READY, self->reg_scratch, 2);
++      fpi_ssm_start_subsm (ssm, chld);
++      return;
++
++    case GX_CAP_WAKE_CHECK_0E:
++      val = goodixspi_be16 (self->reg_scratch);
++      if (val == 0x0010)
++        {
++          fpi_ssm_next_state (ssm);
++          return;
++        }
++      self->wake_attempts += 1;
++      if (self->wake_attempts < GOODIXSPI_WAKE_MAX_ATTEMPTS)
++        {
++          fpi_ssm_jump_to_state (ssm, GX_CAP_WAKE_CMD_C0);
++          return;
++        }
++      fp_warn ("reg 0x000E never read 0x0010 after %d attempts; continuing anyway",
++              GOODIXSPI_WAKE_MAX_ATTEMPTS);
++      fpi_ssm_next_state (ssm);
++      return;
++
++    case GX_CAP_WAKE_READ_0126:
++      chld = goodixspi_read_new (dev, GOODIXSPI_REG_IRQ_STATUS, self->reg_scratch, 2);
++      fpi_ssm_start_subsm (ssm, chld);
++      return;
++
++    case GX_CAP_WAKE_CHECK_0126:
++      /* 0x0400 means the sensor wants recalibration. Write the DlCfg type-2
++       * table as the vendor does, then fall through to measuring our own FDT
++       * baseline, which is what actually makes finger detection work. */
++      if (goodixspi_be16 (self->reg_scratch) & GOODIXSPI_IRQ_RECALIBRATE)
++        {
++          self->fdt_calibrated = FALSE;
++          fpi_ssm_next_state (ssm);
++          return;
++        }
++      fpi_ssm_jump_to_state (ssm, GX_CAP_WAKE_CLEAR_IRQ);
++      return;
++
++    case GX_CAP_WAKE_WRITE_DLCFG2:
++      chld = goodixspi_wrtable_new (dev, goodixspi_dlcfg_type2_table,
++                                    G_N_ELEMENTS (goodixspi_dlcfg_type2_table), FALSE);
++      fpi_ssm_start_subsm (ssm, chld);
++      return;
++
++    case GX_CAP_WAKE_CLEAR_IRQ:
++      goodixspi_do_write16 (ssm, dev, GOODIXSPI_REG_ENABLE_MODE, 0x00FF);
++      return;
++
++    case GX_CAP_CAL_CFG_TABLE:
++      if (self->fdt_calibrated)
++        {
++          fpi_ssm_jump_to_state (ssm, GX_CAP_FDT_DOWN_TABLE);
++          return;
++        }
++      chld = goodixspi_wrtable_new (dev, goodixspi_fdt_base_cfg_table,
++                                    G_N_ELEMENTS (goodixspi_fdt_base_cfg_table), FALSE);
++      fpi_ssm_start_subsm (ssm, chld);
++      return;
++
++    case GX_CAP_CAL_CMD_C1:
++      goodixspi_do_cmd (ssm, dev, GOODIXSPI_CMD_FDT_ARM);
++      return;
++
++    case GX_CAP_CAL_DELAY_C1:
++      fpi_ssm_next_state_delayed (ssm, 1);
++      return;
++
++    case GX_CAP_CAL_CMD_A1:
++      goodixspi_do_cmd (ssm, dev, GOODIXSPI_CMD_FDT_BASE_START);
++      return;
++
++    case GX_CAP_CAL_DELAY_A1:
++      /* 6 ms for the baseline measurement to settle (18000b94e). */
++      fpi_ssm_next_state_delayed (ssm, 6);
++      return;
++
++    case GX_CAP_CAL_CMD_C0:
++      goodixspi_do_cmd (ssm, dev, GOODIXSPI_CMD_WAKE);
++      return;
++
++    case GX_CAP_CAL_DELAY_C0:
++      fpi_ssm_next_state_delayed (ssm, 1);
++      return;
++
++    case GX_CAP_CAL_READ_BASE:
++      chld = goodixspi_read_new (dev, GOODIXSPI_REG_FDT_BASE, self->fdt_base_raw,
++                                 sizeof (self->fdt_base_raw));
++      fpi_ssm_start_subsm (ssm, chld);
++      return;
++
++    case GX_CAP_CAL_NEXT_PASS:
++      /* The first measurement is a warm-up; only the last one is kept. */
++      if (++self->fdt_base_passes < GOODIXSPI_FDT_BASE_PASSES)
++        {
++          fpi_ssm_jump_to_state (ssm, GX_CAP_CAL_CFG_TABLE);
++          return;
++        }
++      goodixspi_compute_fdt_thresholds (self);
++      fpi_ssm_next_state (ssm);
++      return;
++
++    case GX_CAP_CAL_WRITE_THRESH:
++      chld = goodixspi_write_thresholds_new (dev, self);
++      self->fdt_calibrated = TRUE;
++      fpi_ssm_start_subsm (ssm, chld);
++      return;
++
++    case GX_CAP_FDT_DOWN_TABLE:
++      chld = goodixspi_wrtable_new (dev, goodixspi_fdt_down_table,
++                                    G_N_ELEMENTS (goodixspi_fdt_down_table), FALSE);
++      fpi_ssm_start_subsm (ssm, chld);
++      return;
++
++    case GX_CAP_FDT_DOWN_0228:
++      goodixspi_do_write16 (ssm, dev, GOODIXSPI_REG_FDT_CLEAR, 0x0000);
++      return;
++
++    case GX_CAP_FDT_DOWN_DRAIN:
++      goodixspi_drain_irq (self);
++      fpi_ssm_next_state (ssm);
++      return;
++
++    case GX_CAP_FDT_DOWN_ARM:
++      goodixspi_do_cmd (ssm, dev, GOODIXSPI_CMD_FDT_ARM);
++      return;
++
++    case GX_CAP_FDT_WAIT_DOWN:
++      /* No timeout: the user may take an arbitrary amount of time to place
++       * a finger. deactivate() force-completes this ssm if the enrollment
++       * or verification is cancelled while we are parked here. */
++      goodixspi_arm_irq_wait (self, ssm, 0);
++      return;
++
++    case GX_CAP_FDT_READ_DOWN:
++      chld = goodixspi_read_new (dev, GOODIXSPI_REG_IRQ_STATUS, self->reg_scratch, 2);
++      fpi_ssm_start_subsm (ssm, chld);
++      return;
++
++    case GX_CAP_FDT_CHECK_DOWN:
++      self->fdt_status = goodixspi_be16 (self->reg_scratch);
++      goodixspi_do_write16 (ssm, dev, GOODIXSPI_REG_ENABLE_MODE, self->fdt_status);
++      return;
++
++    case GX_CAP_FDT_DOWN_DECIDE:
++      if ((self->fdt_status & GOODIXSPI_FDT_STATUS_MASK) == GOODIXSPI_FDT_DOWN_STATUS)
++        {
++          fpi_image_device_report_finger_status (FP_IMAGE_DEVICE (self), TRUE);
++          fpi_ssm_next_state (ssm);
++          return;
++        }
++      /* FDT is one-shot: the arm is consumed by whatever event fired, so an
++       * ignored cause (ESD, stale frame-ready, state 0x0F) must be followed by
++       * a fresh cmd 0xC1 or no further finger event can ever arrive. */
++      fpi_ssm_jump_to_state (ssm, GX_CAP_FDT_DOWN_ARM);
++      return;
++
++    case GX_CAP_ARM_TABLE:
++      chld = goodixspi_wrtable_new (dev, goodixspi_mode5_table,
++                                    G_N_ELEMENTS (goodixspi_mode5_table), TRUE);
++      fpi_ssm_start_subsm (ssm, chld);
++      return;
++
++    case GX_CAP_ARM_0066:
++      goodixspi_do_write16 (ssm, dev, GOODIXSPI_REG_MODE66, 0x0200);
++      return;
++
++    case GX_CAP_DRAIN_STALE_IRQ:
++      goodixspi_drain_irq (self);
++      fpi_ssm_next_state (ssm);
++      return;
++
++    case GX_CAP_TRIGGER_CMD:
++      goodixspi_do_cmd (ssm, dev, GOODIXSPI_CMD_CAPTURE);
++      return;
++
++    case GX_CAP_TRIGGER_DELAY:
++      fpi_ssm_next_state_delayed (ssm, 1);
++      return;
++
++    case GX_CAP_TRIGGER_FIRE:
++      self->capture_deadline_us = g_get_monotonic_time () + GOODIXSPI_CAPTURE_TIMEOUT_US;
++      goodixspi_do_write16 (ssm, dev, GOODIXSPI_REG_TRIGGER, 0x0110);
++      return;
++
++    case GX_CAP_WAIT_IRQ:
++      {
++        gint64 remaining_us = self->capture_deadline_us - g_get_monotonic_time ();
++
++        if (remaining_us <= 0)
++          {
++            fpi_ssm_mark_failed (ssm, g_error_new (G_IO_ERROR, G_IO_ERROR_TIMED_OUT,
++                                                   "timed out waiting for frame-ready interrupt"));
++            return;
++          }
++        goodixspi_arm_irq_wait (self, ssm, remaining_us);
++        return;
++      }
++
++    case GX_CAP_READ_STATUS:
++      if (self->irq_timed_out)
++        {
++          fpi_ssm_mark_failed (ssm, g_error_new (G_IO_ERROR, G_IO_ERROR_TIMED_OUT,
++                                                 "timed out waiting for frame-ready interrupt"));
++          return;
++        }
++      chld = goodixspi_read_new (dev, GOODIXSPI_REG_IRQ_STATUS, self->reg_scratch, 2);
++      fpi_ssm_start_subsm (ssm, chld);
++      return;
++
++    case GX_CAP_CHECK_STATUS:
++      val = goodixspi_be16 (self->reg_scratch);
++      if ((val & 0x07FF) == 0x0008)
++        {
++          self->capture_status = val;
++          fpi_ssm_next_state (ssm);
++          return;
++        }
++      if (g_get_monotonic_time () < self->capture_deadline_us)
++        {
++          fpi_ssm_jump_to_state (ssm, GX_CAP_WAIT_IRQ);
++          return;
++        }
++      error = g_error_new (G_IO_ERROR, G_IO_ERROR_TIMED_OUT,
++                           "frame-ready status never observed (last 0x0126 = 0x%04x)", val);
++      fpi_ssm_mark_failed (ssm, error);
++      return;
++
++    case GX_CAP_ACK_IRQ:
++      goodixspi_do_write16 (ssm, dev, GOODIXSPI_REG_ENABLE_MODE, self->capture_status);
++      return;
++
++    case GX_CAP_READ_FRAME:
++      chld = goodixspi_read_new (dev, GOODIXSPI_IMAGE_ADDR, self->frame_raw, GOODIXSPI_FRAME_LEN);
++      fpi_ssm_start_subsm (ssm, chld);
++      return;
++
++    case GX_CAP_PROCESS:
++      {
++        g_autoptr(FpImage) img = NULL;
++        guint i;
++        const gchar *dump_path;
++
++        /* Debug escape hatch: dump the raw wire frame before decoding (even
++         * on a CRC failure below) so it can be replayed offline against
++         * tools/check_decoder.py without rebuilding or reflashing anything. */
++        dump_path = g_getenv ("GOODIXSPI_DUMP_FRAME");
++        if (dump_path)
++          {
++            GError *dump_error = NULL;
++
++            if (!g_file_set_contents (dump_path, (const gchar *) self->frame_raw,
++                                      GOODIXSPI_FRAME_LEN, &dump_error))
++              {
++                fp_warn ("failed to write frame dump to %s: %s", dump_path, dump_error->message);
++                g_clear_error (&dump_error);
++              }
++          }
++
++        if (!goodixspi_check_crc (self->frame_raw))
++          {
++            error = fpi_device_error_new_msg (FP_DEVICE_ERROR_PROTO,
++                                              "CRC-32/MPEG-2 mismatch on captured frame");
++            fpi_ssm_mark_failed (ssm, error);
++            return;
++          }
++
++        goodixspi_unpack_frame (self->frame_raw, self->pixels12);
++
++        img = fp_image_new (GOODIXSPI_IMG_WIDTH, GOODIXSPI_IMG_HEIGHT);
++        for (i = 0; i < (guint) (GOODIXSPI_IMG_WIDTH * GOODIXSPI_IMG_HEIGHT); i++)
++          img->data[i] = (guint8) (self->pixels12[i] >> 4);
++        /* Raw capacitive samples are bright under a ridge; set the standard
++         * flag so libfprint normalizes to dark-ridge-on-light convention,
++         * matching every other image driver in this tree. */
++        img->flags |= FPI_IMAGE_COLORS_INVERTED;
++
++        fpi_image_device_image_captured (FP_IMAGE_DEVICE (self), g_steal_pointer (&img));
++
++        /* Finger-off is reported once Milan_SetWaitFingerUp's mirror below
++         * confirms (or times out on) the lift, not immediately here. */
++        fpi_ssm_next_state (ssm);
++        return;
++      }
++
++    case GX_CAP_FDT_UP_TABLE:
++      chld = goodixspi_wrtable_new (dev, goodixspi_fdt_up_table,
++                                    G_N_ELEMENTS (goodixspi_fdt_up_table), FALSE);
++      fpi_ssm_start_subsm (ssm, chld);
++      return;
++
++    case GX_CAP_FDT_UP_DRAIN:
++      goodixspi_drain_irq (self);
++      fpi_ssm_next_state (ssm);
++      return;
++
++    case GX_CAP_FDT_UP_ARM:
++      goodixspi_do_cmd (ssm, dev, GOODIXSPI_CMD_FDT_ARM);
++      return;
++
++    case GX_CAP_FDT_WAIT_UP:
++      goodixspi_arm_irq_wait (self, ssm, GOODIXSPI_FDT_UP_TIMEOUT_US);
++      return;
++
++    case GX_CAP_FDT_CHECK_UP:
++      if (self->irq_timed_out)
++        {
++          /* A missed edge here must not wedge enrollment; fall back to
++           * reporting finger-off as if the lift had been observed. */
++          fpi_ssm_jump_to_state (ssm, GX_CAP_FDT_DONE);
++          return;
++        }
++      chld = goodixspi_read_new (dev, GOODIXSPI_REG_IRQ_STATUS, self->reg_scratch, 2);
++      fpi_ssm_start_subsm (ssm, chld);
++      return;
++
++    case GX_CAP_FDT_ACK_UP:
++      /* The ISR bit map in docs/capture-sequence.md section 7 pins the lift
++       * on Milan G as 0x0200 (Milan F is the family that folds up and down
++       * into 0x0002), so gate on it rather than accepting any interrupt.
++       * Anything else is acked and the up-arm is reissued, since FDT is
++       * one-shot and the arm has already been consumed. */
++      self->fdt_status = goodixspi_be16 (self->reg_scratch);
++      goodixspi_do_write16 (ssm, dev, GOODIXSPI_REG_ENABLE_MODE, self->fdt_status);
++      return;
++
++    case GX_CAP_FDT_UP_DECIDE:
++      if ((self->fdt_status & GOODIXSPI_FDT_STATUS_MASK) == GOODIXSPI_FDT_UP_STATUS)
++        {
++          fpi_ssm_next_state (ssm);
++          return;
++        }
++      /* Not the lift: re-arm, because the one-shot arm was consumed. */
++      fpi_ssm_jump_to_state (ssm, GX_CAP_FDT_UP_ARM);
++      return;
++
++    case GX_CAP_FDT_DONE:
++      fpi_image_device_report_finger_status (FP_IMAGE_DEVICE (self), FALSE);
++      fpi_ssm_mark_completed (ssm);
++      return;
++    }
++}
++
++static void
++goodixspi_capture_complete (FpiSsm *ssm, FpDevice *dev, GError *error)
++{
++  FpiDeviceGoodixSpi *self = FPI_DEVICE_GOODIXSPI (dev);
++
++  self->capture_ssm = NULL;
++
++  if (self->deactivating)
++    {
++      self->deactivating = FALSE;
++      g_clear_error (&error);
++      fpi_image_device_deactivate_complete (FP_IMAGE_DEVICE (dev), NULL);
++      return;
++    }
++
++  if (error)
++    fpi_image_device_session_error (FP_IMAGE_DEVICE (dev), error);
++}
++
++/* ---- FpImageDeviceClass vfuncs ---- */
++
++static void
++goodixspi_open (FpImageDevice *dev)
++{
++  FpiDeviceGoodixSpi *self = FPI_DEVICE_GOODIXSPI (dev);
++  GError *error = NULL;
++  int spi_fd = -1, chip_fd = -1, reset_fd = -1, irq_fd = -1;
++  guint8 mode = SPI_MODE_0;
++  guint8 bits = GOODIXSPI_SPI_BITS_PER_WORD;
++  guint32 speed = GOODIXSPI_SPI_SPEED_HZ;
++
++  spi_fd = open ((char *) fpi_device_get_udev_data (FP_DEVICE (dev), FPI_DEVICE_UDEV_SUBTYPE_SPIDEV), O_RDWR);
++  if (spi_fd < 0)
++    {
++      g_set_error (&error, G_IO_ERROR, g_io_error_from_errno (errno), "unable to open spidev");
++      goto fail;
++    }
++
++  if (ioctl (spi_fd, SPI_IOC_WR_MODE, &mode) < 0 ||
++      ioctl (spi_fd, SPI_IOC_WR_BITS_PER_WORD, &bits) < 0 ||
++      ioctl (spi_fd, SPI_IOC_WR_MAX_SPEED_HZ, &speed) < 0)
++    {
++      g_set_error (&error, G_IO_ERROR, g_io_error_from_errno (errno),
++                  "unable to configure spidev mode/speed");
++      goto fail;
++    }
++
++  chip_fd = open (GOODIXSPI_GPIO_CHIP, O_RDWR);
++  if (chip_fd < 0)
++    {
++      g_set_error (&error, G_IO_ERROR, g_io_error_from_errno (errno), "unable to open gpiochip");
++      goto fail;
++    }
++
++  reset_fd = goodixspi_gpio_request_line (chip_fd, GOODIXSPI_RESET_LINE,
++                                          GPIO_V2_LINE_FLAG_OUTPUT,
++                                          "goodixspi-rst", 0, &error);
++  if (reset_fd < 0)
++    goto fail;
++
++  irq_fd = goodixspi_gpio_request_line (chip_fd, GOODIXSPI_IRQ_LINE,
++                                        GPIO_V2_LINE_FLAG_INPUT |
++                                        GPIO_V2_LINE_FLAG_EDGE_RISING |
++                                        GPIO_V2_LINE_FLAG_EDGE_FALLING,
++                                        "goodixspi-irq", 0, &error);
++  if (irq_fd < 0)
++    goto fail;
++
++  self->spi_fd = spi_fd;
++  self->gpio_chip_fd = chip_fd;
++  self->reset_fd = reset_fd;
++  self->irq_fd = irq_fd;
++
++  fpi_image_device_open_complete (dev, NULL);
++  return;
++
++fail:
++  if (irq_fd >= 0)
++    close (irq_fd);
++  if (reset_fd >= 0)
++    close (reset_fd);
++  if (chip_fd >= 0)
++    close (chip_fd);
++  if (spi_fd >= 0)
++    close (spi_fd);
++  fpi_image_device_open_complete (dev, error);
++}
++
++static void
++goodixspi_close (FpImageDevice *dev)
++{
++  FpiDeviceGoodixSpi *self = FPI_DEVICE_GOODIXSPI (dev);
++
++  if (self->irq_source_id)
++    {
++      g_source_remove (self->irq_source_id);
++      self->irq_source_id = 0;
++    }
++  if (self->irq_timeout_id)
++    {
++      g_source_remove (self->irq_timeout_id);
++      self->irq_timeout_id = 0;
++    }
++
++  if (self->irq_fd >= 0)
++    {
++      close (self->irq_fd);
++      self->irq_fd = -1;
++    }
++  if (self->reset_fd >= 0)
++    {
++      close (self->reset_fd);
++      self->reset_fd = -1;
++    }
++  if (self->gpio_chip_fd >= 0)
++    {
++      close (self->gpio_chip_fd);
++      self->gpio_chip_fd = -1;
++    }
++  if (self->spi_fd >= 0)
++    {
++      close (self->spi_fd);
++      self->spi_fd = -1;
++    }
++
++  fpi_image_device_close_complete (dev, NULL);
++}
++
++static void
++goodixspi_activate (FpImageDevice *dev)
++{
++  /* No one-time bring-up beyond what each capture already does itself
++   * (device_enable + wake are re-run for every frame, matching
++   * Milan_ReadImage 0x18000bba0 which calls wake() per capture rather than
++   * once at session start). */
++  fpi_image_device_activate_complete (dev, NULL);
++}
++
++static void
++goodixspi_deactivate (FpImageDevice *dev)
++{
++  FpiDeviceGoodixSpi *self = FPI_DEVICE_GOODIXSPI (dev);
++
++  if (self->capture_ssm == NULL)
++    {
++      fpi_image_device_deactivate_complete (dev, NULL);
++      return;
++    }
++
++  self->deactivating = TRUE;
++
++  /* If we are parked waiting for the GPIO edge, no further SPI transfer will
++   * ever run the ssm handler again on its own; force it now instead of
++   * waiting out the remainder of the 2s budget. */
++  if (self->irq_source_id || self->irq_timeout_id)
++    {
++      if (self->irq_source_id)
++        {
++          g_source_remove (self->irq_source_id);
++          self->irq_source_id = 0;
++        }
++      if (self->irq_timeout_id)
++        {
++          g_source_remove (self->irq_timeout_id);
++          self->irq_timeout_id = 0;
++        }
++      fpi_ssm_mark_completed (self->capture_ssm);
++    }
++}
++
++static void
++goodixspi_change_state (FpImageDevice *dev, FpiImageDeviceState state)
++{
++  FpiDeviceGoodixSpi *self = FPI_DEVICE_GOODIXSPI (dev);
++
++  if (state == FPI_IMAGE_DEVICE_STATE_AWAIT_FINGER_ON)
++    {
++      g_assert (self->capture_ssm == NULL);
++
++      self->chipid_attempts = 0;
++      self->wake_attempts = 0;
++
++      self->capture_ssm = fpi_ssm_new (FP_DEVICE (dev), goodixspi_capture_handler, GX_CAP_NSTATES);
++      fpi_ssm_start (self->capture_ssm, goodixspi_capture_complete);
++    }
++}
++
++static void
++fpi_device_goodixspi_init (FpiDeviceGoodixSpi *self)
++{
++  self->spi_fd = -1;
++  self->gpio_chip_fd = -1;
++  self->reset_fd = -1;
++  self->irq_fd = -1;
++
++  self->frame_raw = g_malloc0 (GOODIXSPI_FRAME_LEN);
++  self->pixels12 = g_malloc0 (GOODIXSPI_WIRE_LINES * GOODIXSPI_PIXELS_PER_LINE * sizeof (guint16));
++}
++
++static void
++fpi_device_goodixspi_finalize (GObject *object)
++{
++  FpiDeviceGoodixSpi *self = FPI_DEVICE_GOODIXSPI (object);
++
++  g_clear_pointer (&self->frame_raw, g_free);
++  g_clear_pointer (&self->pixels12, g_free);
++
++  G_OBJECT_CLASS (fpi_device_goodixspi_parent_class)->finalize (object);
++}
++
++static void
++fpi_device_goodixspi_class_init (FpiDeviceGoodixSpiClass *klass)
++{
++  FpDeviceClass *dev_class = FP_DEVICE_CLASS (klass);
++  FpImageDeviceClass *img_class = FP_IMAGE_DEVICE_CLASS (klass);
++
++  dev_class->id = "goodixspi";
++  dev_class->full_name = "Goodix Milan-G SPI Fingerprint Sensor";
++  dev_class->type = FP_DEVICE_TYPE_UDEV;
++  dev_class->id_table = goodixspi_id_table;
++  dev_class->scan_type = FP_SCAN_TYPE_PRESS;
++
++  img_class->img_width = GOODIXSPI_IMG_WIDTH;
++  img_class->img_height = GOODIXSPI_IMG_HEIGHT;
++  img_class->bz3_threshold = 24;
++
++  img_class->img_open = goodixspi_open;
++  img_class->img_close = goodixspi_close;
++  img_class->activate = goodixspi_activate;
++  img_class->deactivate = goodixspi_deactivate;
++  img_class->change_state = goodixspi_change_state;
++
++  G_OBJECT_CLASS (klass)->finalize = fpi_device_goodixspi_finalize;
++}
+diff --git i/libfprint/drivers/goodixspi.h w/libfprint/drivers/goodixspi.h
+new file mode 100644
+index 0000000..9b88307
+--- /dev/null
++++ w/libfprint/drivers/goodixspi.h
+@@ -0,0 +1,198 @@
++/*
++ * Goodix Milan-G SPI driver for libfprint
++ *
++ * Copyright (C) 2025 The Fingerprint Reverse-Engineering Project
++ *
++ * This library is free software; you can redistribute it and/or
++ * modify it under the terms of the GNU Lesser General Public
++ * License as published by the Free Software Foundation; either
++ * version 2.1 of the License, or (at your option) any later version.
++ *
++ * This library is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
++ * Lesser General Public License for more details.
++ *
++ * You should have received a copy of the GNU Lesser General Public
++ * License along with this library; if not, write to the Free Software
++ * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
++ */
++
++#pragma once
++
++#include <config.h>
++
++#ifndef HAVE_UDEV
++#error "goodixspi requires udev"
++#endif
++
++#include <fp-device.h>
++#include <fpi-device.h>
++
++/*
++ * Hardware facts, verified against silicon (see docs/protocol-audit.md,
++ * docs/capture-sequence.md, docs/init-sequence.md and docs/capture-review.md).
++ * Do not re-derive these; they are transcribed, not guessed.
++ */
++
++/* GPIO v2 chardev wiring. There is no FpiDeviceUdevSubtypeFlags for GPIO, so
++ * these are hardcoded exactly as probe/gpio_uapi.py and probe/capture_image.py
++ * use them for this specific board (ASUS ZenBook Flip S UX370UAR). */
++#define GOODIXSPI_GPIO_CHIP "/dev/gpiochip0"
++#define GOODIXSPI_RESET_LINE 130
++#define GOODIXSPI_IRQ_LINE 88
++
++/* spidev electrical parameters (probe/gx_proto.py DEFAULT_SPEED_HZ / set_mode0).
++ * FpiSpiTransfer leaves speed_hz/bits_per_word as 0 (spidev's "use fd default")
++ * on every per-transfer struct, so these must be configured once on the fd. */
++#define GOODIXSPI_SPI_SPEED_HZ 4800000
++#define GOODIXSPI_SPI_BITS_PER_WORD 8
++
++/* Wire frame markers (docs/protocol-audit.md #8: exactly four frame shapes). */
++#define GOODIXSPI_SPI_WRITE_FLAG 0xF0
++#define GOODIXSPI_SPI_READ_FLAG 0xF1
++
++/* Registers and commands used by the capture path (docs/capture-sequence.md
++ * section 6, docs/init-sequence.md section 1/4). */
++#define GOODIXSPI_REG_CHIPID 0x0000
++#define GOODIXSPI_REG_WAKE_READY 0x000E
++#define GOODIXSPI_REG_MODE66 0x0066
++#define GOODIXSPI_REG_TRIGGER 0x0054
++#define GOODIXSPI_REG_SCRAMBLE 0x0070
++#define GOODIXSPI_REG_ENABLE_MODE 0x0124  /* also used for interrupt clear/ack */
++#define GOODIXSPI_REG_ENABLE_STATE 0x0204
++#define GOODIXSPI_REG_IRQ_STATUS 0x0126
++#define GOODIXSPI_REG_FDT_CLEAR 0x0228
++
++/* FDT (finger-detect) interrupt status, docs/capture-sequence.md section
++ * 6A/7: bit 0x0002 of 0x0126 means "finger down" while FDT is armed. */
++#define GOODIXSPI_FDT_STATUS_MASK 0x07FF
++#define GOODIXSPI_FDT_DOWN_STATUS 0x0002
++/* Milan G reports the lift separately; Milan F folds both into 0x0002. */
++#define GOODIXSPI_FDT_UP_STATUS 0x0200
++/* Sensor asks to be recalibrated. */
++#define GOODIXSPI_IRQ_RECALIBRATE 0x0400
++
++/* FDT baseline calibration (docs/init-sequence.md 5.3/5.4). The 12 channel
++ * thresholds at 0x0084..0x009A must be derived from a measurement of this
++ * unit's untouched platen; the DlCfg type-2 constants are another unit's
++ * calibration output and never trip here. */
++#define GOODIXSPI_FDT_CHANNELS 12
++#define GOODIXSPI_REG_FDT_BASE 0x00A2
++#define GOODIXSPI_REG_FDT_THRESH0 0x0084
++#define GOODIXSPI_CMD_FDT_BASE_START 0xA1
++/* The first measurement is a warm-up; the vendor takes a second one. */
++#define GOODIXSPI_FDT_BASE_PASSES 2
++
++/* Bounded budget for the finger-up wait so a missed edge cannot wedge
++ * enrollment; falls back to reporting finger-off on expiry. */
++#define GOODIXSPI_FDT_UP_TIMEOUT_US (2000 * 1000)
++
++#define GOODIXSPI_CMD_WAKE 0xC0
++#define GOODIXSPI_CMD_FDT_ARM 0xC1
++#define GOODIXSPI_CMD_CAPTURE 0xC2
++
++/* device_enable() folds 4 bytes read at 0x0000 into a chip id; (id>>8) is the
++ * sensorType family. 0x2208 = Milan G, the only family this driver speaks. */
++#define GOODIXSPI_CHIPID_FAMILY 0x2208
++#define GOODIXSPI_CHIPID_MAX_ATTEMPTS 6
++#define GOODIXSPI_WAKE_MAX_ATTEMPTS 6
++
++/* Geometry table row 2 (Milan G): 176 wire lines, 54 pixels/line, wire frame
++ * 17956 = 17952 payload + 4 byte CRC-32/MPEG-2. */
++#define GOODIXSPI_IMAGE_ADDR 0xAAAA
++#define GOODIXSPI_FRAME_LEN 17956
++#define GOODIXSPI_PAYLOAD_LEN 17952
++#define GOODIXSPI_WIRE_LINES 176
++#define GOODIXSPI_PIXELS_PER_LINE 54
++#define GOODIXSPI_ROW_STRIDE 102
++#define GOODIXSPI_ROW_USED 82
++
++/* Delivered image after the 18000c242 transpose: 54 rows of 176 columns. */
++#define GOODIXSPI_IMG_WIDTH GOODIXSPI_WIRE_LINES
++#define GOODIXSPI_IMG_HEIGHT GOODIXSPI_PIXELS_PER_LINE
++
++/* Vendor budget between the 0x0054=0x0110 fire and the frame-ready interrupt
++ * (18000bc2b: WaitForSingleObject(img_event, 2000)). */
++#define GOODIXSPI_CAPTURE_TIMEOUT_US (2000 * 1000)
++
++/* (addr, value) register table entry, as written one write16 at a time by
++ * every Milan_DlCfg table (docs/protocol-audit.md #8, docs/init-sequence.md
++ * section 4: there is no bulk-write frame anywhere in the vendor driver). */
++typedef struct
++{
++  guint16 addr;
++  guint16 value;
++} GoodixSpiReg;
++
++/* Milan G mode-5 (image capture) table, gfspi.dll .data 0x18003f1f0, verified
++ * byte-for-byte at file offset 0x3dff0 (docs/capture-review.md section 2).
++ * 0x0070 (scrambler enable) is forced to 0x0000 at write time by the caller;
++ * the on-chip scrambler is never turned on and the vendor LFSR is not needed. */
++static const GoodixSpiReg goodixspi_mode5_table[] = {
++  { 0x012A, 0x0008 },
++  { 0x005C, 0x0080 },
++  { 0x0052, 0x0008 },
++  { 0x0054, 0x0100 },
++  { 0x0066, 0x0200 },
++  { 0x007C, 0x4401 },
++  { 0x0228, 0x0000 },
++  { 0x0070, 0x0001 },
++  { 0x0072, 0x5678 },
++  { 0x0074, 0x1234 },
++};
++
++/* Milan G DlCfg type-2 ("idle"/recalibration) table, gfspi.dll .data VA
++ * 0x18003f2d0, file offset 0x3e0d0, 26 entries. wake() writes this whenever
++ * register 0x0126 has bit 0x0400 set, which it does on this unit. */
++static const GoodixSpiReg goodixspi_dlcfg_type2_table[] = {
++  { 0x00BA, 0x8001 }, { 0x00CA, 0x0000 }, { 0x0084, 0xC6C8 }, { 0x0086, 0xC6CE },
++  { 0x0088, 0xC7BF }, { 0x008A, 0xCFC3 }, { 0x008C, 0xC8C8 }, { 0x008E, 0xC9C9 },
++  { 0x0090, 0xBFBF }, { 0x0092, 0xC2C2 }, { 0x0094, 0xC000 }, { 0x0096, 0xC200 },
++  { 0x0098, 0x0000 }, { 0x009A, 0x0000 }, { 0x00D2, 0x0000 }, { 0x00D4, 0x0000 },
++  { 0x00D6, 0x0000 }, { 0x00D8, 0x0000 }, { 0x0050, 0x0501 }, { 0x00D0, 0x0000 },
++  { 0x0070, 0x0000 }, { 0x0072, 0x5678 }, { 0x0074, 0x1234 }, { 0x0026, 0x1200 },
++  { 0x0012, 0x0403 }, { 0x0020, 0x4010 },
++};
++
++/* Milan G FDT finger-DOWN table, gfspi.dll .data file offset 0x3e060, 13
++ * entries (Milan_SetWaitFingerDown's Milan_DlCfg(0), docs/capture-sequence.md
++ * section 6A, 0x18000c518).
++ *
++ * The twelve channel thresholds at 0x0084..0x009A are deliberately NOT taken
++ * from any static table. They are a calibration result: measured on this unit
++ * they come out around 0x87, while the DlCfg type-2 constants are around
++ * 0xC6, and arming with those never trips the comparator (verified on
++ * hardware: 20 s of touching produced zero finger-down events). The driver
++ * measures its own baseline and re-asserts the result after this table. */
++static const GoodixSpiReg goodixspi_fdt_down_table[] = {
++  { 0x00BA, 0x8001 }, { 0x012A, 0x0082 }, { 0x0022, 0x2001 }, { 0x0024, 0x0014 },
++  { 0x00CA, 0x0006 }, { 0x0080, 0x0001 }, { 0x005C, 0x0100 }, { 0x0056, 0x2A02 },
++  { 0x0058, 0x0005 }, { 0x0082, 0x1580 }, { 0x0066, 0x0200 }, { 0x007C, 0x4401 },
++  { 0x0020, 0x4010 },
++};
++
++/* Milan G FDT finger-UP table, file offset 0x3e098, 12 entries
++ * (Milan_SetWaitFingerUp, the mirror of the table above). */
++static const GoodixSpiReg goodixspi_fdt_up_table[] = {
++  { 0x00BA, 0x8001 }, { 0x012A, 0x0200 }, { 0x0022, 0x2001 }, { 0x0024, 0x0014 },
++  { 0x0080, 0x0003 }, { 0x005C, 0x0100 }, { 0x0056, 0x2A02 }, { 0x0058, 0x0005 },
++  { 0x0066, 0x0200 }, { 0x0082, 0x1380 }, { 0x007C, 0x4401 }, { 0x0020, 0x4010 },
++};
++
++/* Inline type-0 configuration issued before the C1/A1/C0 baseline
++ * measurement (docs/init-sequence.md 5.4, 0x18000b7dc). Note 0x007C is
++ * 0x4400 here, one bit different from the arm tables' 0x4401. */
++static const GoodixSpiReg goodixspi_fdt_base_cfg_table[] = {
++  { 0x00BA, 0x8001 }, { 0x012A, 0x0000 }, { 0x0022, 0x2010 }, { 0x0024, 0x0014 },
++  { 0x0080, 0x0001 }, { 0x005C, 0x0100 }, { 0x0056, 0x2A02 }, { 0x0058, 0x0005 },
++  { 0x0082, 0x1580 }, { 0x0066, 0x0200 }, { 0x007C, 0x4400 }, { 0x0020, 0x4010 },
++  { 0x00D0, 0x0000 }, { 0x0070, 0x0000 }, { 0x0204, 0x0000 }, { 0x012A, 0x0000 },
++  { 0x0022, 0x2010 },
++};
++
++/* ACPI-matched SPI device; no HID/USB side-channel exists for this sensor. */
++static const FpIdEntry goodixspi_id_table[] = {
++  { .udev_types = FPI_DEVICE_UDEV_SUBTYPE_SPIDEV, .spi_acpi_id = "GXFP3200" },
++  { .udev_types = 0 }
++};
+diff --git i/libfprint/meson.build w/libfprint/meson.build
+index f11533c..c319942 100644
+--- i/libfprint/meson.build
++++ w/libfprint/meson.build
+@@ -122,6 +122,7 @@ driver_sources = {
+     'elan' : files('drivers/elan.c'),
+     'elanmoc' : files('drivers/elanmoc/elanmoc.c'),
+     'elanspi' : files('drivers/elanspi.c'),
++    'goodixspi' : files('drivers/goodixspi.c'),
+     'nb1010' : files('drivers/nb1010.c'),
+     'virtual_image' : files('drivers/virtual-image.c'),
+     'virtual_device' : files('drivers/virtual-device.c'),
+diff --git i/meson.build w/meson.build
+index ab09dc1..a3a7e49 100644
+--- i/meson.build
++++ w/meson.build
+@@ -150,6 +150,7 @@ drivers_info = {
+ 
+     # SPI driver (non-optional if SPI is available)
+     'elanspi': { 'spi': true, 'helper': ['udev'], 'optional': not have_spi },
++    'goodixspi': { 'spi': true, 'helper': ['udev'], 'optional': not have_spi },
+ 
+     # Virtual drivers (test-only, optional)
+     'virtual_image': { 'virtual': true, 'helper': ['virtual'], 'optional': true },

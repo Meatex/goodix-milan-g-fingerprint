@@ -38,11 +38,11 @@ echo "sysfs path    : $(readlink -f /sys/class/spidev/spidev0.0 2>/dev/null || e
 echo
 
 echo "############################################################"
-echo "#  WAIT for the 'finger status' prompt, THEN press and     #"
-echo "#  HOLD your finger on the sensor until it says captured.  #"
-echo "#  The driver now waits for you - take your time.          #"
+echo "#  1. KEEP THE SENSOR CLEAR for the first few seconds.     #"
+echo "#     The driver measures its FDT baseline on the empty    #"
+echo "#     platen; a finger there ruins the calibration.        #"
+echo "#  2. THEN press and hold until it reports a capture.      #"
 echo "############################################################"
-echo
 
 cd "$OUT"
 GOODIXSPI_DUMP_FRAME="$OUT/driver-frame-raw.bin" \
