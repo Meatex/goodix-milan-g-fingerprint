@@ -1,9 +1,9 @@
 diff --git i/libfprint/drivers/goodixspi.c w/libfprint/drivers/goodixspi.c
 new file mode 100644
-index 0000000..b7275e6
+index 0000000..d80775b
 --- /dev/null
 +++ w/libfprint/drivers/goodixspi.c
-@@ -0,0 +1,1491 @@
+@@ -0,0 +1,1481 @@
 +/*
 + * Goodix Milan-G SPI driver for libfprint
 + *
@@ -121,7 +121,7 @@ index 0000000..b7275e6
 +  /* Why the current capture is running: submit it, learn the clear-platen
 +   * reference, or test whether the finger has gone. */
 +  gint     capture_purpose;
-+  guint16  clear_spread;
++  guint16  present_spread;
 +  gint     lift_polls;
 +  /* backing store so the threshold writes can reuse the wrtable sub-ssm */
 +  GoodixSpiReg fdt_thresh_table[GOODIXSPI_FDT_CHANNELS];
@@ -1143,35 +1143,30 @@ index 0000000..b7275e6
 +        {
 +          guint16 spread = goodixspi_frame_spread (self->pixels12);
 +
-+          if (self->capture_purpose == GOODIXSPI_CAPTURE_BASELINE)
-+            {
-+              self->clear_spread = spread;
-+              self->capture_purpose = GOODIXSPI_CAPTURE_ENROL;
-+              fp_info ("clear-platen reference spread %u", spread);
-+              fpi_ssm_jump_to_state (ssm, GX_CAP_FDT_DOWN_TABLE);
-+              return;
-+            }
-+
 +          if (self->capture_purpose == GOODIXSPI_CAPTURE_LIFTCHECK)
 +            {
-+              guint threshold = self->clear_spread * GOODIXSPI_LIFT_FACTOR_PCT / 100;
++              /* Threshold from the enrolment frame itself, which is by
++               * definition a finger-present sample. Measured on hardware:
++               * ~980 with a finger, ~585 clear, so 75% of the present value
++               * sits comfortably between the two states. Deriving it this way
++               * avoids taking a clear-platen reference frame at activation -
++               * a capture there leaves the sensor unable to arm finger-down. */
++              guint threshold = self->present_spread * GOODIXSPI_LIFT_FACTOR_PCT / 100;
 +
-+              if (spread <= threshold || ++self->lift_polls >= GOODIXSPI_LIFT_MAX_POLLS)
++              if (spread < threshold || ++self->lift_polls >= GOODIXSPI_LIFT_MAX_POLLS)
 +                {
-+                  fp_info ("finger off (spread %u <= %u after %d polls)",
++                  fp_info ("finger off (spread %u < %u after %d polls)",
 +                           spread, threshold, self->lift_polls);
 +                  fpi_ssm_jump_to_state (ssm, GX_CAP_FDT_DONE);
 +                  return;
 +                }
-+              fp_dbg ("still present (spread %u > %u)", spread, threshold);
++              fp_dbg ("still present (spread %u >= %u)", spread, threshold);
 +              fpi_ssm_jump_to_state (ssm, GX_CAP_LIFT_DELAY);
 +              return;
 +            }
 +
-+          fp_info ("captured frame: spread %u (clear reference %u)%s",
-+                   spread, self->clear_spread,
-+                   spread < self->clear_spread * GOODIXSPI_LIFT_FACTOR_PCT / 100
-+                   ? "  <-- looks like an empty platen" : "");
++          self->present_spread = spread;
++          fp_info ("captured frame: spread %u", spread);
 +
 +          /* Raw capacitive samples are bright under a ridge; set the standard
 +           * flag so libfprint normalizes to dark-ridge-on-light convention. */
@@ -1418,19 +1413,14 @@ index 0000000..b7275e6
 +       * continues into the finger-down arm. fdt_calibrated is not reused as
 +       * the gate: the up phase re-runs this same block with cal_target_up. */
 +      self->cal_pending = !self->fdt_calibrated;
-+      self->cal_target_up = FALSE;
-+      /* At activation the platen is clear, so take one frame as the lift
-+       * reference before arming. PROCESS routes back to FDT_DOWN_TABLE. */
-+      if (self->clear_spread == 0)
-+        {
-+          self->capture_purpose = GOODIXSPI_CAPTURE_BASELINE;
-+          self->cal_return_state = GX_CAP_ARM_TABLE;
-+        }
-+      else
-+        {
-+          self->capture_purpose = GOODIXSPI_CAPTURE_ENROL;
-+          self->cal_return_state = GX_CAP_FDT_DOWN_TABLE;
-+        }
++      /* Do NOT take a reference frame here. A capture leaves the sensor in a
++       * state where the next finger-down arm is refused (that is where the
++       * 0x0080 storms came from), so capturing at activation stopped presses
++       * being detected at all. The lift threshold is instead derived from the
++       * enrolment frame itself, which is by definition a finger-present
++       * sample - no clear-platen reference is needed. */
++      self->capture_purpose = GOODIXSPI_CAPTURE_ENROL;
++      self->cal_return_state = GX_CAP_FDT_DOWN_TABLE;
 +      self->fdt_base_passes = 0;
 +
 +      self->capture_ssm = fpi_ssm_new (FP_DEVICE (dev), goodixspi_capture_handler, GX_CAP_NSTATES);
@@ -1497,10 +1487,10 @@ index 0000000..b7275e6
 +}
 diff --git i/libfprint/drivers/goodixspi.h w/libfprint/drivers/goodixspi.h
 new file mode 100644
-index 0000000..f60d7b0
+index 0000000..8bf7113
 --- /dev/null
 +++ w/libfprint/drivers/goodixspi.h
-@@ -0,0 +1,229 @@
+@@ -0,0 +1,228 @@
 +/*
 + * Goodix Milan-G SPI driver for libfprint
 + *
@@ -1595,13 +1585,12 @@ index 0000000..f60d7b0
 + * it, with no overlap between the two ranges across 20 samples. The
 + * reference is captured at activation while the platen is known clear, and a
 + * frame counts as "finger present" above the midpoint between the two. */
-+#define GOODIXSPI_LIFT_FACTOR_PCT 150   /* present if spread > clear * 1.5 */
++#define GOODIXSPI_LIFT_FACTOR_PCT 75    /* gone once spread < present * 0.75 */
 +#define GOODIXSPI_LIFT_POLL_MS 120
 +#define GOODIXSPI_LIFT_MAX_POLLS 100    /* ~12 s, then give up and report off */
 +
 +enum {
 +  GOODIXSPI_CAPTURE_ENROL = 0,   /* submit the image to libfprint */
-+  GOODIXSPI_CAPTURE_BASELINE,    /* learn clear_spread, submit nothing */
 +  GOODIXSPI_CAPTURE_LIFTCHECK,   /* has the finger gone yet */
 +};
 +
