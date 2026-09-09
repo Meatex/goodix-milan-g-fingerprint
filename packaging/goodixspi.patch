@@ -1,9 +1,9 @@
 diff --git i/libfprint/drivers/goodixspi.c w/libfprint/drivers/goodixspi.c
 new file mode 100644
-index 0000000..9e419b0
+index 0000000..18cdb35
 --- /dev/null
 +++ w/libfprint/drivers/goodixspi.c
-@@ -0,0 +1,1269 @@
+@@ -0,0 +1,1293 @@
 +/*
 + * Goodix Milan-G SPI driver for libfprint
 + *
@@ -96,6 +96,7 @@ index 0000000..9e419b0
 +  guint16  fdt_thresholds[GOODIXSPI_FDT_CHANNELS];
 +  gboolean fdt_calibrated;
 +  gint     fdt_base_passes;
++  gint     fdt_up_attempts;
 +  /* backing store so the threshold writes can reuse the wrtable sub-ssm */
 +  GoodixSpiReg fdt_thresh_table[GOODIXSPI_FDT_CHANNELS];
 +
@@ -982,6 +983,7 @@ index 0000000..9e419b0
 +      }
 +
 +    case GX_CAP_FDT_UP_TABLE:
++      self->fdt_up_attempts = 0;
 +      chld = goodixspi_wrtable_new (dev, goodixspi_fdt_up_table,
 +                                    G_N_ELEMENTS (goodixspi_fdt_up_table), FALSE);
 +      fpi_ssm_start_subsm (ssm, chld);
@@ -1028,7 +1030,19 @@ index 0000000..9e419b0
 +          fpi_ssm_next_state (ssm);
 +          return;
 +        }
-+      /* Not the lift: re-arm, because the one-shot arm was consumed. */
++      /* Not the lift. Re-arm, because the one-shot arm was consumed by
++       * whatever fired -- but bound it. Each re-arm restarts the wait budget,
++       * so a cause that keeps re-asserting (0x0080 has been observed doing
++       * exactly that at ~50 Hz) would otherwise spin here forever and hang
++       * enrollment between stages. Reporting finger-off after a few tries is
++       * safe: the image is already captured and submitted by this point. */
++      if (++self->fdt_up_attempts >= GOODIXSPI_FDT_UP_MAX_ATTEMPTS)
++        {
++          fp_dbg ("no finger-up after %d arms (last status 0x%04x); assuming lift",
++                  self->fdt_up_attempts, self->fdt_status);
++          fpi_ssm_jump_to_state (ssm, GX_CAP_FDT_DONE);
++          return;
++        }
 +      fpi_ssm_jump_to_state (ssm, GX_CAP_FDT_UP_ARM);
 +      return;
 +
@@ -1260,6 +1274,16 @@ index 0000000..9e419b0
 +  dev_class->type = FP_DEVICE_TYPE_UDEV;
 +  dev_class->id_table = goodixspi_id_table;
 +  dev_class->scan_type = FP_SCAN_TYPE_PRESS;
++  /* The FpImageDevice default is 5 (IMG_ENROLL_STAGES). That suits a sensor
++   * like nb1010's 256x180 = 46080 px, but this platen is 176x54 = 9504 px,
++   * roughly a fifth of the area, so each press covers much less of the
++   * finger and a 5-stage enrolment templates too little of it. elanspi hits
++   * the same problem at a similar size and raises its count to 7 with the
++   * note that the sensors "are very hit or miss". Go further here: 10 keeps
++   * enrolment comparable to the vendor Windows driver, which also asks for
++   * roughly this many presses on this hardware, and costs only enrolment
++   * time. */
++  dev_class->nr_enroll_stages = 10;
 +
 +  img_class->img_width = GOODIXSPI_IMG_WIDTH;
 +  img_class->img_height = GOODIXSPI_IMG_HEIGHT;
@@ -1275,10 +1299,10 @@ index 0000000..9e419b0
 +}
 diff --git i/libfprint/drivers/goodixspi.h w/libfprint/drivers/goodixspi.h
 new file mode 100644
-index 0000000..9b88307
+index 0000000..2c4153e
 --- /dev/null
 +++ w/libfprint/drivers/goodixspi.h
-@@ -0,0 +1,198 @@
+@@ -0,0 +1,200 @@
 +/*
 + * Goodix Milan-G SPI driver for libfprint
 + *
@@ -1368,6 +1392,8 @@ index 0000000..9b88307
 +/* Bounded budget for the finger-up wait so a missed edge cannot wedge
 + * enrollment; falls back to reporting finger-off on expiry. */
 +#define GOODIXSPI_FDT_UP_TIMEOUT_US (2000 * 1000)
++/* And a cap on re-arms, since every re-arm restarts that budget. */
++#define GOODIXSPI_FDT_UP_MAX_ATTEMPTS 4
 +
 +#define GOODIXSPI_CMD_WAKE 0xC0
 +#define GOODIXSPI_CMD_FDT_ARM 0xC1
