@@ -140,6 +140,15 @@ highpass (const guint16 *in, gint *out, guint radius)
     }
 }
 
+/* Everything before the first '-' is the finger label. */
+static gchar *
+label_of (const gchar *basename)
+{
+  const gchar *dash = strchr (basename, '-');
+
+  return dash ? g_strndup (basename, dash - basename) : g_strdup (basename);
+}
+
 static int
 cmp_int (const void *a, const void *b)
 {
@@ -423,13 +432,26 @@ main (int argc, char **argv)
 {
   MapMode mode = MAP_SHIFT;
   const char *mode_name = "shift";
+  gint threshold = 24;
+  gboolean verbose = FALSE;
   int first = 1;
   guint n = 0;
 
   g_autofree guint16 *base_px = NULL;
 
-  while (first + 1 < argc && g_str_has_prefix (argv[first], "--"))
+  while (first < argc && g_str_has_prefix (argv[first], "--"))
     {
+      if (g_str_equal (argv[first], "--verbose"))
+        {
+          verbose = TRUE;
+          first++;
+          continue;
+        }
+      if (first + 1 >= argc)
+        {
+          g_printerr ("option '%s' needs a value\n", argv[first]);
+          return 2;
+        }
       if (g_str_equal (argv[first], "--map"))
         {
           mode_name = argv[first + 1];
@@ -456,6 +478,10 @@ main (int argc, char **argv)
               g_printerr ("--out wants WxH, e.g. 176x176\n");
               return 2;
             }
+        }
+      else if (g_str_equal (argv[first], "--threshold"))
+        {
+          threshold = atoi (argv[first + 1]);
         }
       else if (g_str_equal (argv[first], "--base"))
         {
@@ -488,6 +514,7 @@ main (int argc, char **argv)
     }
 
   guint count = argc - first;
+
   struct xyt_struct **xyts = g_new0 (struct xyt_struct *, count);
   const char **names = g_new0 (const char *, count);
 
@@ -529,11 +556,17 @@ main (int argc, char **argv)
       return n ? 0 : 1;
     }
 
-  /* bz3_threshold in the driver is 24: libfprint calls anything at or above
-   * that a match. Print every pair, so one bad press shows up as one bad row
-   * rather than condemning the whole set. */
-  g_print ("\n== bozorth3 cross-match (driver threshold 24) ==\n");
-  guint pairs = 0, passing = 0, best = 0, worst = G_MAXUINT;
+  /* Genuine versus impostor, which is the only question that matters for
+   * security. Frames are labelled by the part of the filename before the
+   * first '-': same label means same finger, so a high-scoring pair across
+   * labels is a false accept. Validating genuine matching alone - which is
+   * all the earlier runs did - cannot detect a matcher that accepts
+   * everything with ridges on it. */
+  g_print ("\n== genuine vs impostor (driver threshold %d) ==\n", threshold);
+
+  guint gen_n = 0, imp_n = 0, false_accept = 0, false_reject = 0;
+  guint gen_min = G_MAXUINT, gen_max = 0, imp_min = G_MAXUINT, imp_max = 0;
+  guint64 gen_sum = 0, imp_sum = 0;
 
   for (guint a = 0; a < n; a++)
     {
@@ -541,31 +574,65 @@ main (int argc, char **argv)
         {
           g_autofree gchar *na = g_path_get_basename (names[a]);
           g_autofree gchar *nb = g_path_get_basename (names[b]);
+          g_autofree gchar *la = label_of (na);
+          g_autofree gchar *lb = label_of (nb);
+          gboolean same = g_str_equal (la, lb);
           int probe_len = bozorth_probe_init (xyts[a]);
           int score = bozorth_to_gallery (probe_len, xyts[a], xyts[b]);
 
-          pairs++;
-          best = MAX (best, (guint) score);
-          worst = MIN (worst, (guint) score);
-          if (score >= 24)
-            passing++;
-
-          g_print ("  %-18s vs %-18s score %3d  %s\n",
-                   na, nb, score, score >= 24 ? "MATCH" : "no match");
+          if (same)
+            {
+              gen_n++;
+              gen_sum += score;
+              gen_min = MIN (gen_min, (guint) score);
+              gen_max = MAX (gen_max, (guint) score);
+              if (score < threshold)
+                false_reject++;
+            }
+          else
+            {
+              imp_n++;
+              imp_sum += score;
+              imp_min = MIN (imp_min, (guint) score);
+              imp_max = MAX (imp_max, (guint) score);
+              if (score >= threshold)
+                {
+                  false_accept++;
+                  g_print ("  FALSE ACCEPT  %-18s vs %-18s score %d\n",
+                           na, nb, score);
+                }
+            }
+          if (verbose)
+            g_print ("  %-9s %-18s vs %-18s score %3d\n",
+                     same ? "genuine" : "impostor", na, nb, score);
         }
     }
 
   g_print ("\n== summary ==\n");
-  g_print ("  pairs %u, matching %u, best %u, worst %u\n",
-           pairs, passing, best, worst == G_MAXUINT ? 0 : worst);
-  if (passing == 0)
-    g_print ("  Nothing matches: these frames are not mutually registrable.\n");
-  else if (passing < pairs)
-    g_print ("  Partial: some presses register, so the image path is sound and\n"
-             "  the problem is frame-to-frame consistency or coverage.\n");
+  if (gen_n)
+    g_print ("  genuine : %2u pairs, score %u..%u, mean %.1f, %u below threshold\n",
+             gen_n, gen_min, gen_max, (gdouble) gen_sum / gen_n, false_reject);
   else
-    g_print ("  All pairs match: the frames are fine and the fault lies in\n"
-             "  enrolment or storage, not the image path.\n");
+    g_print ("  genuine : none - name frames <finger>-<n>.bin to get this\n");
+
+  if (imp_n)
+    g_print ("  impostor: %2u pairs, score %u..%u, mean %.1f, %u FALSE ACCEPTS\n",
+             imp_n, imp_min, imp_max, (gdouble) imp_sum / imp_n, false_accept);
+  else
+    g_print ("  impostor: none - collect frames from a second finger\n");
+
+  if (gen_n && imp_n)
+    {
+      g_print ("\n  separation: worst genuine %u vs best impostor %u -> %s\n",
+               gen_min, imp_max,
+               gen_min > imp_max ? "SEPARABLE" : "OVERLAPPING (insecure)");
+      if (gen_min > imp_max)
+        g_print ("  any threshold in %u..%u separates them cleanly\n",
+                 imp_max + 1, gen_min);
+      else
+        g_print ("  no threshold separates these two distributions: the\n"
+                 "  minutiae carry too little identity to be trusted\n");
+    }
 
   return 0;
 }
