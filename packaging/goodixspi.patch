@@ -1,9 +1,9 @@
 diff --git i/libfprint/drivers/goodixspi.c w/libfprint/drivers/goodixspi.c
 new file mode 100644
-index 0000000..f05a2a1
+index 0000000..f149dee
 --- /dev/null
 +++ w/libfprint/drivers/goodixspi.c
-@@ -0,0 +1,1513 @@
+@@ -0,0 +1,1633 @@
 +/*
 + * Goodix Milan-G SPI driver for libfprint
 + *
@@ -314,6 +314,123 @@ index 0000000..f05a2a1
 +        v = ((guint32) (w & 0xFFFE) * 0x80) + (w >> 1);
 +
 +      target[i] = (guint16) (v & 0xFFFF);
++    }
++}
++
++/* Build the 8-bit image NBIS actually needs from the raw 12-bit samples.
++ *
++ * Two corrections, both established with tools/img_match over stored frames
++ * rather than by reasoning about the sensor:
++ *
++ *  1. High-pass. Contact across the platen is very uneven - one end can read
++ *     nearly twice the other - so a single global mapping leaves half the
++ *     frame flat. Subtracting a box-blurred estimate of the background
++ *     flattens that while leaving ridge detail, which lives at a far shorter
++ *     period. Measured: cross-press bozorth3 scores 69 -> 77 over three pairs.
++ *
++ *  2. Percentile bounds rather than min/max. A handful of dead and saturated
++ *     pixels otherwise set the scale and squeeze everything else into a
++ *     fraction of the byte.
++ *
++ * The geometry correction is separate; see goodixspi_resample().
++ */
++static void
++goodixspi_condition_frame (const guint16 *pixels, guint8 *out)
++{
++  const gint radius = GOODIXSPI_HIGHPASS_RADIUS;
++  const guint n = GOODIXSPI_RAW_WIDTH * GOODIXSPI_RAW_HEIGHT;
++  g_autofree gint *diff = g_new0 (gint, n);
++  guint hist[512];
++  gint lo, hi;
++  guint seen, want;
++
++  for (gint y = 0; y < (gint) GOODIXSPI_RAW_HEIGHT; y++)
++    {
++      for (gint x = 0; x < (gint) GOODIXSPI_RAW_WIDTH; x++)
++        {
++          gint x0 = MAX (0, x - radius);
++          gint x1 = MIN ((gint) GOODIXSPI_RAW_WIDTH - 1, x + radius);
++          gint y0 = MAX (0, y - radius);
++          gint y1 = MIN ((gint) GOODIXSPI_RAW_HEIGHT - 1, y + radius);
++          gint64 sum = 0;
++          guint count = 0;
++
++          for (gint yy = y0; yy <= y1; yy++)
++            for (gint xx = x0; xx <= x1; xx++)
++              {
++                sum += pixels[yy * GOODIXSPI_RAW_WIDTH + xx];
++                count++;
++              }
++          diff[y * GOODIXSPI_RAW_WIDTH + x] =
++            (gint) pixels[y * GOODIXSPI_RAW_WIDTH + x] - (gint) (sum / count);
++        }
++    }
++
++  /* Percentile bounds from a fixed histogram: the differences are small and
++   * centred on zero, so 512 bins of 8 counts each, clamped to +-2048, cover
++   * them with no sort and no second allocation. */
++  memset (hist, 0, sizeof (hist));
++  for (guint i = 0; i < n; i++)
++    hist[CLAMP ((diff[i] + 2048) / 8, 0, 511)]++;
++
++  want = n / 50;                /* 2nd percentile */
++  for (seen = 0, lo = 0; lo < 511; lo++)
++    {
++      seen += hist[lo];
++      if (seen >= want)
++        break;
++    }
++  want = n - n / 50;            /* 98th percentile */
++  for (seen = 0, hi = 0; hi < 511; hi++)
++    {
++      seen += hist[hi];
++      if (seen >= want)
++        break;
++    }
++  lo = lo * 8 - 2048;
++  hi = hi * 8 - 2048;
++  if (hi <= lo)
++    hi = lo + 1;
++
++  for (guint i = 0; i < n; i++)
++    out[i] = (guint8) CLAMP ((diff[i] - lo) * 255 / (hi - lo), 0, 255);
++}
++
++/* Bilinear resample from the sensor's anisotropic sampling grid onto a square
++ * image. See the geometry note above GOODIXSPI_IMG_WIDTH.
++ *
++ * 16.16 fixed point throughout: the scale factors are exact ratios of small
++ * integers, the inputs are bytes, and this runs on every captured frame, so
++ * there is no reason to pull in floating point or libm. */
++static void
++goodixspi_resample (const guint8 *src, guint8 *dst)
++{
++  const guint32 x_step = (GOODIXSPI_RAW_WIDTH << 16) / GOODIXSPI_IMG_WIDTH;
++  const guint32 y_step = (GOODIXSPI_RAW_HEIGHT << 16) / GOODIXSPI_IMG_HEIGHT;
++
++  for (guint y = 0; y < GOODIXSPI_IMG_HEIGHT; y++)
++    {
++      /* Sample at pixel centres: (y + 0.5) * step - 0.5, clamped at 0 so the
++       * top and left edges replicate instead of wrapping. */
++      guint32 sy = (2 * y + 1) * y_step / 2;
++      guint32 fy = sy > 32768 ? (sy - 32768) & 0xFFFF : 0;
++      guint ya = sy > 32768 ? (sy - 32768) >> 16 : 0;
++      guint yb = MIN (ya + 1, GOODIXSPI_RAW_HEIGHT - 1);
++      const guint8 *row_a = src + ya * GOODIXSPI_RAW_WIDTH;
++      const guint8 *row_b = src + yb * GOODIXSPI_RAW_WIDTH;
++
++      for (guint x = 0; x < GOODIXSPI_IMG_WIDTH; x++)
++        {
++          guint32 sx = (2 * x + 1) * x_step / 2;
++          guint32 fx = sx > 32768 ? (sx - 32768) & 0xFFFF : 0;
++          guint xa = sx > 32768 ? (sx - 32768) >> 16 : 0;
++          guint xb = MIN (xa + 1, GOODIXSPI_RAW_WIDTH - 1);
++          guint32 top = row_a[xa] * (0x10000 - fx) + row_a[xb] * fx;
++          guint32 bot = row_b[xa] * (0x10000 - fx) + row_b[xb] * fx;
++
++          dst[y * GOODIXSPI_IMG_WIDTH + x] =
++            (guint8) (((guint64) top * (0x10000 - fy) + (guint64) bot * fy) >> 32);
++        }
 +    }
 +}
 +
@@ -1120,7 +1237,6 @@ index 0000000..f05a2a1
 +    case GX_CAP_PROCESS:
 +      {
 +        g_autoptr(FpImage) img = NULL;
-+        guint i;
 +        const gchar *dump_path;
 +
 +        /* Debug escape hatch: dump the raw wire frame before decoding (even
@@ -1150,8 +1266,12 @@ index 0000000..f05a2a1
 +        goodixspi_unpack_frame (self->frame_raw, self->pixels12);
 +
 +        img = fp_image_new (GOODIXSPI_IMG_WIDTH, GOODIXSPI_IMG_HEIGHT);
-+        for (i = 0; i < (guint) (GOODIXSPI_IMG_WIDTH * GOODIXSPI_IMG_HEIGHT); i++)
-+          img->data[i] = (guint8) (self->pixels12[i] >> 4);
++        {
++          guint8 conditioned[GOODIXSPI_RAW_WIDTH * GOODIXSPI_RAW_HEIGHT];
++
++          goodixspi_condition_frame (self->pixels12, conditioned);
++          goodixspi_resample (conditioned, img->data);
++        }
 +
 +        {
 +          guint16 spread = goodixspi_frame_spread (self->pixels12);
@@ -1519,10 +1639,10 @@ index 0000000..f05a2a1
 +}
 diff --git i/libfprint/drivers/goodixspi.h w/libfprint/drivers/goodixspi.h
 new file mode 100644
-index 0000000..f9ab0f9
+index 0000000..6731ddf
 --- /dev/null
 +++ w/libfprint/drivers/goodixspi.h
-@@ -0,0 +1,233 @@
+@@ -0,0 +1,254 @@
 +/*
 + * Goodix Milan-G SPI driver for libfprint
 + *
@@ -1668,9 +1788,30 @@ index 0000000..f9ab0f9
 +#define GOODIXSPI_ROW_STRIDE 102
 +#define GOODIXSPI_ROW_USED 82
 +
-+/* Delivered image after the 18000c242 transpose: 54 rows of 176 columns. */
-+#define GOODIXSPI_IMG_WIDTH GOODIXSPI_WIRE_LINES
-+#define GOODIXSPI_IMG_HEIGHT GOODIXSPI_PIXELS_PER_LINE
++/* Native sampling after the 18000c242 transpose: 54 rows of 176 columns. */
++#define GOODIXSPI_RAW_WIDTH GOODIXSPI_WIRE_LINES
++#define GOODIXSPI_RAW_HEIGHT GOODIXSPI_PIXELS_PER_LINE
++
++/* The sensor samples 176 points along the wire-line axis but only 54 along
++ * the other, while the platen is physically square: the measured ridge period
++ * is ~17 px across wire lines and shows no periodicity at all within 16 px
++ * along the other axis. Handing NBIS the raw buffer gives it a 3.26:1
++ * squashed fingerprint, and it cannot trace ridge flow through that
++ * distortion - measured 3 minutiae per frame against the ~20 bozorth3 needs
++ * to reach a score of 24, which is why no two prints ever matched.
++ *
++ * Resampling to a square restores the true aspect. Measured with tools/
++ * img_match over stored frames from three separate presses, cross-press
++ * bozorth3 scores went from 0 to 23-30 and minutiae from 3 to 15-90. Sizes
++ * from 252 to 276 all work; 264 sits mid-band and keeps the ratio exact
++ * (264/176 = 1.5, 264/54 = 4.889, and 1.5 * (176/54) = 4.889). */
++#define GOODIXSPI_IMG_WIDTH 264
++#define GOODIXSPI_IMG_HEIGHT 264
++
++/* Blur radius for the background estimate, in native pixels: wider than the
++ * ~9 px ridge period so ridges survive it, narrow enough to follow the
++ * uneven contact across the platen. */
++#define GOODIXSPI_HIGHPASS_RADIUS 10
 +
 +/* Vendor budget between the 0x0054=0x0110 fire and the frame-ready interrupt
 + * (18000bc2b: WaitForSingleObject(img_event, 2000)). */

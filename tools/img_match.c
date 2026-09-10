@@ -210,13 +210,50 @@ enhance (const guint16 *in, gint *out)
     }
 }
 
+/* Bilinear resample. The sensor samples 176 points along one axis and 54
+ * along the other; if those two pitches differ - and the measured ridge
+ * period says they do, ~17 px across wire lines versus no periodicity at all
+ * within 16 px along the other - then the delivered image is geometrically
+ * squashed. NBIS assumes isotropic pixels at roughly 500 dpi, so it cannot
+ * trace ridge flow through that distortion. Resampling to the true aspect is
+ * the test. */
+static void
+resample (const guint8 *src, guint sw, guint sh,
+          guint8 *dst, guint dw, guint dh)
+{
+  for (guint y = 0; y < dh; y++)
+    {
+      gdouble sy = (y + 0.5) * sh / dh - 0.5;
+      gint y0 = (gint) floor (sy);
+      gdouble fy = sy - y0;
+
+      for (guint x = 0; x < dw; x++)
+        {
+          gdouble sx = (x + 0.5) * sw / dw - 0.5;
+          gint x0 = (gint) floor (sx);
+          gdouble fx = sx - x0;
+          gint xa = CLAMP (x0, 0, (gint) sw - 1), xb = CLAMP (x0 + 1, 0, (gint) sw - 1);
+          gint ya = CLAMP (y0, 0, (gint) sh - 1), yb = CLAMP (y0 + 1, 0, (gint) sh - 1);
+          gdouble v = src[ya * sw + xa] * (1 - fx) * (1 - fy)
+                      + src[ya * sw + xb] * fx * (1 - fy)
+                      + src[yb * sw + xa] * (1 - fx) * fy
+                      + src[yb * sw + xb] * fx * fy;
+
+          dst[y * dw + x] = (guint8) CLAMP ((gint) (v + 0.5), 0, 255);
+        }
+    }
+}
+
+static guint out_w = IMG_WIDTH, out_h = IMG_HEIGHT;
+
 static FpImage *
 frame_to_image (const guint8 *raw, MapMode mode, const guint16 *base,
                 guint *used_range)
 {
   g_autofree guint16 *px = g_malloc0 (PIXEL_COUNT * sizeof (guint16));
   g_autofree gint *diff = NULL;
-  FpImage *img = fp_image_new (IMG_WIDTH, IMG_HEIGHT);
+  FpImage *img = fp_image_new (out_w, out_h);
+  g_autofree guint8 *full = g_malloc0 (PIXEL_COUNT);
   guint8 seen_lo = 255, seen_hi = 0;
   guint16 lo = 0, hi = 4095;
   gint dlo = 0, dhi = 1;
@@ -270,10 +307,15 @@ frame_to_image (const guint8 *raw, MapMode mode, const guint16 *base,
 
           v = (guint8) CLAMP (t, 0, 255);
         }
-      img->data[i] = v;
+      full[i] = v;
       seen_lo = MIN (seen_lo, v);
       seen_hi = MAX (seen_hi, v);
     }
+
+  if (out_w == IMG_WIDTH && out_h == IMG_HEIGHT)
+    memcpy (img->data, full, PIXEL_COUNT);
+  else
+    resample (full, IMG_WIDTH, IMG_HEIGHT, img->data, out_w, out_h);
 
   img->flags = FPI_IMAGE_COLORS_INVERTED;
   *used_range = seen_hi - seen_lo;
@@ -406,6 +448,15 @@ main (int argc, char **argv)
               return 2;
             }
         }
+      else if (g_str_equal (argv[first], "--out"))
+        {
+          if (sscanf (argv[first + 1], "%ux%u", &out_w, &out_h) != 2 ||
+              !out_w || !out_h)
+            {
+              g_printerr ("--out wants WxH, e.g. 176x176\n");
+              return 2;
+            }
+        }
       else if (g_str_equal (argv[first], "--base"))
         {
           g_autofree guint8 *raw = read_frame (argv[first + 1]);
@@ -440,7 +491,8 @@ main (int argc, char **argv)
   struct xyt_struct **xyts = g_new0 (struct xyt_struct *, count);
   const char **names = g_new0 (const char *, count);
 
-  g_print ("== minutiae extraction (map: %s) ==\n", mode_name);
+  g_print ("== minutiae extraction (map: %s, image %ux%u) ==\n",
+           mode_name, out_w, out_h);
 
   for (int i = first; i < argc; i++)
     {
