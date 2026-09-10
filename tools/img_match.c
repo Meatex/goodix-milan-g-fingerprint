@@ -45,6 +45,9 @@ typedef enum
 {
   MAP_SHIFT,       /* what the driver does today: sample >> 4 */
   MAP_STRETCH,     /* percentile stretch across the frame's own range */
+  MAP_HIGHPASS,    /* subtract a blurred estimate of the static background */
+  MAP_BASE,        /* subtract a real clear-platen reference frame */
+  MAP_ENHANCE,     /* destripe + local contrast normalisation */
 } MapMode;
 
 /* 12-bit unpack plus wire-to-image transpose, byte-for-byte the same as
@@ -107,13 +110,116 @@ percentile_bounds (const guint16 *px, guint16 *lo, guint16 *hi)
   g_free (sorted);
 }
 
+/* Estimate the static background by box-blurring well past the ridge period
+ * (~7 px here) and keeping only what differs from it. This stands in for the
+ * vendor's stored base image: it cannot remove per-pixel offsets the way a real
+ * reference frame does, but if fixed-pattern background is what buries the
+ * ridges, it shows up immediately as a jump in minutiae. */
+static void
+highpass (const guint16 *in, gint *out, guint radius)
+{
+  for (guint y = 0; y < IMG_HEIGHT; y++)
+    {
+      for (guint x = 0; x < IMG_WIDTH; x++)
+        {
+          guint x0 = x > radius ? x - radius : 0;
+          guint x1 = MIN (x + radius, IMG_WIDTH - 1);
+          guint y0 = y > radius ? y - radius : 0;
+          guint y1 = MIN (y + radius, IMG_HEIGHT - 1);
+          gint64 sum = 0;
+          guint n = 0;
+
+          for (guint yy = y0; yy <= y1; yy++)
+            for (guint xx = x0; xx <= x1; xx++)
+              {
+                sum += in[yy * IMG_WIDTH + xx];
+                n++;
+              }
+          out[y * IMG_WIDTH + x] = (gint) in[y * IMG_WIDTH + x] - (gint) (sum / n);
+        }
+    }
+}
+
+static int
+cmp_int (const void *a, const void *b)
+{
+  gint x = *(const gint *) a, y = *(const gint *) b;
+
+  return (x > y) - (x < y);
+}
+
+/* Destripe, then normalise contrast locally.
+ *
+ * Two things are wrong with the raw frame, both visible in its statistics.
+ * First, per-wire-line and per-pixel-index offsets: the mean of each column
+ * varies far more than ridge contrast does, so the image carries a fixed
+ * grid pattern. Removing the row and column means kills that without touching
+ * ridge detail, which lives at a much shorter period.
+ *
+ * Second, contact is uneven - one end of the platen reads far stronger than
+ * the other, so any global mapping leaves half the image flat. Dividing by the
+ * local standard deviation gives every region the same contrast, which is what
+ * mindtct needs to trace ridges across the whole frame.
+ */
+static void
+enhance (const guint16 *in, gint *out)
+{
+  gdouble col_mean[IMG_WIDTH] = { 0 }, row_mean[IMG_HEIGHT] = { 0 };
+  gdouble total = 0;
+  g_autofree gdouble *flat = g_new0 (gdouble, PIXEL_COUNT);
+  const gint win = 7;   /* +-7 px: comfortably wider than the ~9 px ridge period */
+
+  for (guint y = 0; y < IMG_HEIGHT; y++)
+    for (guint x = 0; x < IMG_WIDTH; x++)
+      {
+        gdouble v = in[y * IMG_WIDTH + x];
+
+        col_mean[x] += v / IMG_HEIGHT;
+        row_mean[y] += v / IMG_WIDTH;
+        total += v / PIXEL_COUNT;
+      }
+
+  for (guint y = 0; y < IMG_HEIGHT; y++)
+    for (guint x = 0; x < IMG_WIDTH; x++)
+      flat[y * IMG_WIDTH + x] = in[y * IMG_WIDTH + x]
+                                - col_mean[x] - row_mean[y] + total;
+
+  for (gint y = 0; y < (gint) IMG_HEIGHT; y++)
+    {
+      for (gint x = 0; x < (gint) IMG_WIDTH; x++)
+        {
+          gdouble sum = 0, sqsum = 0, mean, var, sd, v;
+          guint n = 0;
+
+          for (gint yy = MAX (0, y - win); yy <= MIN ((gint) IMG_HEIGHT - 1, y + win); yy++)
+            for (gint xx = MAX (0, x - win); xx <= MIN ((gint) IMG_WIDTH - 1, x + win); xx++)
+              {
+                gdouble p = flat[yy * IMG_WIDTH + xx];
+
+                sum += p;
+                sqsum += p * p;
+                n++;
+              }
+
+          mean = sum / n;
+          var = sqsum / n - mean * mean;
+          sd = var > 1.0 ? sqrt (var) : 1.0;
+          v = (flat[y * IMG_WIDTH + x] - mean) / sd;
+          out[y * IMG_WIDTH + x] = (gint) (128.0 + 48.0 * v);
+        }
+    }
+}
+
 static FpImage *
-frame_to_image (const guint8 *raw, MapMode mode, guint *used_range)
+frame_to_image (const guint8 *raw, MapMode mode, const guint16 *base,
+                guint *used_range)
 {
   g_autofree guint16 *px = g_malloc0 (PIXEL_COUNT * sizeof (guint16));
+  g_autofree gint *diff = NULL;
   FpImage *img = fp_image_new (IMG_WIDTH, IMG_HEIGHT);
   guint8 seen_lo = 255, seen_hi = 0;
   guint16 lo = 0, hi = 4095;
+  gint dlo = 0, dhi = 1;
 
   unpack_frame (raw, px);
 
@@ -122,6 +228,26 @@ frame_to_image (const guint8 *raw, MapMode mode, guint *used_range)
       percentile_bounds (px, &lo, &hi);
       if (hi <= lo)
         hi = lo + 1;
+    }
+  else if (mode == MAP_HIGHPASS || mode == MAP_BASE || mode == MAP_ENHANCE)
+    {
+      g_autofree gint *sorted = NULL;
+
+      diff = g_new0 (gint, PIXEL_COUNT);
+      if (mode == MAP_HIGHPASS)
+        highpass (px, diff, 10);
+      else if (mode == MAP_ENHANCE)
+        enhance (px, diff);
+      else
+        for (guint i = 0; i < PIXEL_COUNT; i++)
+          diff[i] = (gint) px[i] - (gint) base[i];
+
+      sorted = g_memdup2 (diff, PIXEL_COUNT * sizeof (gint));
+      qsort (sorted, PIXEL_COUNT, sizeof (gint), cmp_int);
+      dlo = sorted[(guint) (PIXEL_COUNT * 0.02)];
+      dhi = sorted[(guint) (PIXEL_COUNT * 0.98)];
+      if (dhi <= dlo)
+        dhi = dlo + 1;
     }
 
   for (guint i = 0; i < PIXEL_COUNT; i++)
@@ -132,9 +258,15 @@ frame_to_image (const guint8 *raw, MapMode mode, guint *used_range)
         {
           v = (guint8) (px[i] >> 4);
         }
-      else
+      else if (mode == MAP_STRETCH)
         {
           gint t = ((gint) px[i] - lo) * 255 / (hi - lo);
+
+          v = (guint8) CLAMP (t, 0, 255);
+        }
+      else
+        {
+          gint t = (diff[i] - dlo) * 255 / (dhi - dlo);
 
           v = (guint8) CLAMP (t, 0, 255);
         }
@@ -252,22 +384,55 @@ main (int argc, char **argv)
   int first = 1;
   guint n = 0;
 
-  if (argc > 2 && g_str_equal (argv[1], "--map"))
+  g_autofree guint16 *base_px = NULL;
+
+  while (first + 1 < argc && g_str_has_prefix (argv[first], "--"))
     {
-      mode_name = argv[2];
-      if (g_str_equal (mode_name, "stretch"))
-        mode = MAP_STRETCH;
-      else if (!g_str_equal (mode_name, "shift"))
+      if (g_str_equal (argv[first], "--map"))
         {
-          g_printerr ("unknown map mode '%s' (shift|stretch)\n", mode_name);
+          mode_name = argv[first + 1];
+          if (g_str_equal (mode_name, "stretch"))
+            mode = MAP_STRETCH;
+          else if (g_str_equal (mode_name, "highpass"))
+            mode = MAP_HIGHPASS;
+          else if (g_str_equal (mode_name, "base"))
+            mode = MAP_BASE;
+          else if (g_str_equal (mode_name, "enhance"))
+            mode = MAP_ENHANCE;
+          else if (!g_str_equal (mode_name, "shift"))
+            {
+              g_printerr ("unknown map mode '%s' "
+                          "(shift|stretch|highpass|base)\n", mode_name);
+              return 2;
+            }
+        }
+      else if (g_str_equal (argv[first], "--base"))
+        {
+          g_autofree guint8 *raw = read_frame (argv[first + 1]);
+
+          if (!raw)
+            return 2;
+          base_px = g_malloc0 (PIXEL_COUNT * sizeof (guint16));
+          unpack_frame (raw, base_px);
+        }
+      else
+        {
+          g_printerr ("unknown option '%s'\n", argv[first]);
           return 2;
         }
-      first = 3;
+      first += 2;
+    }
+
+  if (mode == MAP_BASE && !base_px)
+    {
+      g_printerr ("--map base needs --base <clear-platen frame>\n");
+      return 2;
     }
 
   if (first >= argc)
     {
-      g_printerr ("usage: img_match [--map shift|stretch] frame.bin ...\n");
+      g_printerr ("usage: img_match [--map shift|stretch|highpass|base]"
+                  " [--base clear.bin] frame.bin ...\n");
       return 2;
     }
 
@@ -288,7 +453,7 @@ main (int argc, char **argv)
       if (!raw)
         continue;
 
-      img = frame_to_image (raw, mode, &range);
+      img = frame_to_image (raw, mode, base_px, &range);
       if (!detect_minutiae_sync (img))
         {
           g_print ("  %-26s 8-bit range %3u   detection FAILED\n", base, range);

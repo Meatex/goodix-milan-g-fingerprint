@@ -193,11 +193,22 @@ def write_png(path, pixels, width, height):
         fh.write(png)
 
 
-def capture_once(spi_fd, int_fd, scramble):
+def capture_once(spi_fd, int_fd, scramble, overrides=None):
+    """overrides: {addr: value} applied after the mode-5 table.
+
+    The table is rewritten on every capture, so anything set beforehand is
+    lost. Callers that need to vary a capture register - the gain at 0x005C,
+    for instance - must have it applied here, after the table and before the
+    trigger, which is also where the vendor applies its OTP gain override
+    (Milan_ReadImage, 0x18000bbe8).
+    """
     log("\n-- arming capture (mode-5 table) --")
     for addr, value in MODE5_TABLE:
         if addr == 0x0070 and not scramble:
             value = 0x0000  # disable the on-chip scrambler so no LFSR is needed
+        gx.write16(spi_fd, addr, value)
+    for addr, value in (overrides or {}).items():
+        log(f"  override 0x{addr:04X} = 0x{value:04X}")
         gx.write16(spi_fd, addr, value)
     gx.write16(spi_fd, 0x0066, 0x0200)
 

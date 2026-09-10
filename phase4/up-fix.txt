@@ -6,19 +6,19 @@
   >>> PRESS AND HOLD THE SENSOR <<<
 
   finger DOWN
-  raw base   : 0110 0112 00AB 00C3 00B0 00B1 00C7 00C5 00B1 00A6 0000 0000
-  OLD up (no offset): 8888 8989 5555 6161 5858 5858 6363 6262 5800 5300 0000 0000
-  NEW up (+0x15)    : 139D 139E 136A 1376 136D 136D 1378 1377 136D 1368 1300 1300
+  raw base   : 010E 0109 00EA 00D6 00DF 00C7 00DD 00CC 00B4 00BC 0000 0000
+  OLD up (no offset): 8787 8484 7575 6B6B 6F6F 6363 6E6E 6666 5A00 5E00 0000 0000
+  NEW up (+0x15)    : 139C 1399 138A 1380 1384 1378 1383 137B 136F 1373 1300 1300
 
   armed for lift. KEEP HOLDING 25 s, then lift when told.
   Any event before you lift is still an artifact.
 
-    +    22.7 ms  0x0200 FDT FINGER UP   (while HOLDING)
-    +    23.2 ms  0x0000 unknown   (while HOLDING)
+    +    22.9 ms  0x0200 FDT FINGER UP   (while HOLDING)
+    +    23.7 ms  0x0000 unknown   (while HOLDING)
 
   >>> NOW LIFT YOUR FINGER <<<
 
 
 == verdict ==
-  Still artifacting: first event at 22.7 ms while held.
+  Still artifacting: first event at 22.9 ms while held.
   The offset alone is not sufficient.
