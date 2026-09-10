@@ -1,9 +1,9 @@
 diff --git i/libfprint/drivers/goodixspi.c w/libfprint/drivers/goodixspi.c
 new file mode 100644
-index 0000000..f149dee
+index 0000000..84fe653
 --- /dev/null
 +++ w/libfprint/drivers/goodixspi.c
-@@ -0,0 +1,1633 @@
+@@ -0,0 +1,1635 @@
 +/*
 + * Goodix Milan-G SPI driver for libfprint
 + *
@@ -443,7 +443,9 @@ index 0000000..f149dee
 +goodixspi_frame_spread (const guint16 *pixels)
 +{
 +  guint32 hist[4096] = { 0 };
-+  const guint n = GOODIXSPI_IMG_WIDTH * GOODIXSPI_IMG_HEIGHT;
++  /* Raw sampling grid, not the resampled output geometry: this reads the
++   * 12-bit samples, and the delivered image is now a different size. */
++  const guint n = GOODIXSPI_RAW_WIDTH * GOODIXSPI_RAW_HEIGHT;
 +  const guint lo_rank = n / 20;          /* 5th percentile */
 +  const guint hi_rank = n - n / 20;      /* 95th percentile */
 +  guint32 seen = 0;
