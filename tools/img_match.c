@@ -1,0 +1,354 @@
+/* Offline matcher for goodixspi frames.
+ *
+ * fprintd tells us "no match" and nothing else.  This runs the exact same
+ * machinery libfprint uses - NBIS mindtct for minutiae, bozorth3 for the
+ * comparison - directly over captured raw frames, so we can see the actual
+ * scores and whether they clear the driver's bz3_threshold.
+ *
+ * It also lets us change one variable at a time.  The 12-bit samples have to
+ * be reduced to 8 bits somehow, and the driver currently shifts right by 4.
+ * Whether that costs us minutiae is measurable, not arguable: run the same
+ * frames through both mappings and compare counts and scores.
+ *
+ * Build (against the tree we already build the driver from):
+ *   see tools/build-img-match.sh
+ *
+ * Usage:
+ *   img_match [--map shift|stretch] frame1.bin frame2.bin ...
+ *
+ * Frames are the raw 17956-byte wire buffers the driver writes when
+ * GOODIXSPI_DUMP_FRAME is set.
+ */
+
+#include <glib.h>
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "fp-image.h"
+#include "fpi-image.h"
+#include "nbis/include/lfs.h"
+#include "nbis/include/bozorth.h"
+
+/* Geometry and framing, identical to the driver. */
+#define WIRE_LINES        176
+#define PIXELS_PER_LINE   54
+#define IMG_WIDTH         WIRE_LINES
+#define IMG_HEIGHT        PIXELS_PER_LINE
+#define PIXEL_COUNT       (WIRE_LINES * PIXELS_PER_LINE)
+#define ROW_STRIDE        102
+#define PAYLOAD_LEN       17952
+#define FRAME_LEN         17956
+
+typedef enum
+{
+  MAP_SHIFT,       /* what the driver does today: sample >> 4 */
+  MAP_STRETCH,     /* percentile stretch across the frame's own range */
+} MapMode;
+
+/* 12-bit unpack plus wire-to-image transpose, byte-for-byte the same as
+ * goodixspi_unpack_frame() - including the odd 4-byte tail case - so that what
+ * we score here is exactly what the driver hands to libfprint. */
+static void
+unpack_frame (const guint8 *raw, guint16 *out)
+{
+  for (guint line = 0; line < WIRE_LINES; line++)
+    {
+      const guint8 *row = raw + line * ROW_STRIDE;
+      guint x = 0, pos = 0;
+
+      while (x < PIXELS_PER_LINE)
+        {
+          if (PIXELS_PER_LINE - x == 2)
+            {
+              guint8 b0 = row[pos + 0], b1 = row[pos + 1], b3 = row[pos + 3];
+
+              out[(x + 0) * WIRE_LINES + line] = ((guint16) (b0 & 0x0F) << 8) | b1;
+              out[(x + 1) * WIRE_LINES + line] = ((guint16) b3 << 4) | (b0 >> 4);
+              x += 2;
+              pos += 4;
+            }
+          else
+            {
+              guint8 b0 = row[pos + 0], b1 = row[pos + 1], b2 = row[pos + 2];
+              guint8 b3 = row[pos + 3], b4 = row[pos + 4], b5 = row[pos + 5];
+
+              out[(x + 0) * WIRE_LINES + line] = ((guint16) (b0 & 0x0F) << 8) | b1;
+              out[(x + 1) * WIRE_LINES + line] = ((guint16) b3 << 4) | (b0 >> 4);
+              out[(x + 2) * WIRE_LINES + line] = ((guint16) (b5 & 0x0F) << 8) | b2;
+              out[(x + 3) * WIRE_LINES + line] = ((guint16) b4 << 4) | (b5 >> 4);
+              x += 4;
+              pos += 6;
+            }
+        }
+    }
+}
+
+static int
+cmp_u16 (const void *a, const void *b)
+{
+  guint16 x = *(const guint16 *) a, y = *(const guint16 *) b;
+
+  return (x > y) - (x < y);
+}
+
+/* Percentile bounds rather than min/max: a couple of dead pixels sit at 0 and
+ * a couple saturate, and letting those two set the scale is exactly how the
+ * useful range gets squeezed into a fraction of the byte. */
+static void
+percentile_bounds (const guint16 *px, guint16 *lo, guint16 *hi)
+{
+  guint16 *sorted = g_memdup2 (px, PIXEL_COUNT * sizeof (guint16));
+
+  qsort (sorted, PIXEL_COUNT, sizeof (guint16), cmp_u16);
+  *lo = sorted[(guint) (PIXEL_COUNT * 0.02)];
+  *hi = sorted[(guint) (PIXEL_COUNT * 0.98)];
+  g_free (sorted);
+}
+
+static FpImage *
+frame_to_image (const guint8 *raw, MapMode mode, guint *used_range)
+{
+  g_autofree guint16 *px = g_malloc0 (PIXEL_COUNT * sizeof (guint16));
+  FpImage *img = fp_image_new (IMG_WIDTH, IMG_HEIGHT);
+  guint8 seen_lo = 255, seen_hi = 0;
+  guint16 lo = 0, hi = 4095;
+
+  unpack_frame (raw, px);
+
+  if (mode == MAP_STRETCH)
+    {
+      percentile_bounds (px, &lo, &hi);
+      if (hi <= lo)
+        hi = lo + 1;
+    }
+
+  for (guint i = 0; i < PIXEL_COUNT; i++)
+    {
+      guint8 v;
+
+      if (mode == MAP_SHIFT)
+        {
+          v = (guint8) (px[i] >> 4);
+        }
+      else
+        {
+          gint t = ((gint) px[i] - lo) * 255 / (hi - lo);
+
+          v = (guint8) CLAMP (t, 0, 255);
+        }
+      img->data[i] = v;
+      seen_lo = MIN (seen_lo, v);
+      seen_hi = MAX (seen_hi, v);
+    }
+
+  img->flags = FPI_IMAGE_COLORS_INVERTED;
+  *used_range = seen_hi - seen_lo;
+  return img;
+}
+
+static guint8 *
+read_frame (const char *path)
+{
+  gchar *contents = NULL;
+  gsize len = 0;
+  g_autoptr(GError) error = NULL;
+
+  if (!g_file_get_contents (path, &contents, &len, &error))
+    {
+      g_printerr ("  %s: %s\n", path, error->message);
+      return NULL;
+    }
+  if (len < PAYLOAD_LEN)
+    {
+      g_printerr ("  %s: %" G_GSIZE_FORMAT " bytes, need at least %d\n",
+                  path, len, PAYLOAD_LEN);
+      g_free (contents);
+      return NULL;
+    }
+  return (guint8 *) contents;
+}
+
+/* fp_image_detect_minutiae() is async because NBIS is slow; there is no sync
+ * entry point, so drive it with a private main loop. */
+typedef struct
+{
+  GMainLoop *loop;
+  gboolean   ok;
+} DetectCtx;
+
+static void
+on_detected (GObject *source, GAsyncResult *res, gpointer user_data)
+{
+  DetectCtx *ctx = user_data;
+  g_autoptr(GError) error = NULL;
+
+  ctx->ok = fp_image_detect_minutiae_finish (FP_IMAGE (source), res, &error);
+  if (!ctx->ok && error)
+    g_printerr ("    minutiae detection failed: %s\n", error->message);
+  g_main_loop_quit (ctx->loop);
+}
+
+static gboolean
+detect_minutiae_sync (FpImage *img)
+{
+  DetectCtx ctx = { g_main_loop_new (NULL, FALSE), FALSE };
+
+  fp_image_detect_minutiae (img, NULL, on_detected, &ctx);
+  g_main_loop_run (ctx.loop);
+  g_main_loop_unref (ctx.loop);
+  return ctx.ok;
+}
+
+/* sort_x_y comes from NBIS (bozorth.h): use the library's own ordering so the
+ * xyt we build is byte-identical to the one libfprint would build. */
+
+/* Same conversion libfprint performs in fpi_print_add_from_image(), inlined
+ * here so we can score with bozorth directly and read the number out, instead
+ * of only learning whether it cleared a threshold. */
+static struct xyt_struct *
+image_to_xyt (FpImage *img, guint *n_minutiae)
+{
+  GPtrArray *minutiae = fp_image_get_minutiae (img);
+  struct minutiae_struct c[MAX_FILE_MINUTIAE];
+  struct xyt_struct *xyt;
+  guint nmin;
+
+  *n_minutiae = minutiae ? minutiae->len : 0;
+  if (!minutiae || minutiae->len == 0)
+    return NULL;
+
+  nmin = MIN (minutiae->len, MAX_BOZORTH_MINUTIAE);
+  for (guint i = 0; i < nmin; i++)
+    {
+      struct fp_minutia *m = g_ptr_array_index (minutiae, i);
+
+      lfs2nist_minutia_XYT (&c[i].col[0], &c[i].col[1], &c[i].col[2],
+                            m, img->width, img->height);
+      c[i].col[3] = (int) (m->reliability * 100.0 + 0.5);
+      if (c[i].col[2] > 180)
+        c[i].col[2] -= 360;
+    }
+
+  qsort (c, nmin, sizeof (struct minutiae_struct), sort_x_y);
+
+  xyt = g_new0 (struct xyt_struct, 1);
+  for (guint i = 0; i < nmin; i++)
+    {
+      xyt->xcol[i] = c[i].col[0];
+      xyt->ycol[i] = c[i].col[1];
+      xyt->thetacol[i] = c[i].col[2];
+    }
+  xyt->nrows = nmin;
+  return xyt;
+}
+
+int
+main (int argc, char **argv)
+{
+  MapMode mode = MAP_SHIFT;
+  const char *mode_name = "shift";
+  int first = 1;
+  guint n = 0;
+
+  if (argc > 2 && g_str_equal (argv[1], "--map"))
+    {
+      mode_name = argv[2];
+      if (g_str_equal (mode_name, "stretch"))
+        mode = MAP_STRETCH;
+      else if (!g_str_equal (mode_name, "shift"))
+        {
+          g_printerr ("unknown map mode '%s' (shift|stretch)\n", mode_name);
+          return 2;
+        }
+      first = 3;
+    }
+
+  if (first >= argc)
+    {
+      g_printerr ("usage: img_match [--map shift|stretch] frame.bin ...\n");
+      return 2;
+    }
+
+  guint count = argc - first;
+  struct xyt_struct **xyts = g_new0 (struct xyt_struct *, count);
+  const char **names = g_new0 (const char *, count);
+
+  g_print ("== minutiae extraction (map: %s) ==\n", mode_name);
+
+  for (int i = first; i < argc; i++)
+    {
+      g_autofree guint8 *raw = read_frame (argv[i]);
+      g_autoptr(FpImage) img = NULL;
+      g_autofree gchar *base = g_path_get_basename (argv[i]);
+      struct xyt_struct *xyt;
+      guint range = 0, nmin = 0;
+
+      if (!raw)
+        continue;
+
+      img = frame_to_image (raw, mode, &range);
+      if (!detect_minutiae_sync (img))
+        {
+          g_print ("  %-26s 8-bit range %3u   detection FAILED\n", base, range);
+          continue;
+        }
+
+      xyt = image_to_xyt (img, &nmin);
+      g_print ("  %-26s 8-bit range %3u   minutiae %u%s\n",
+               base, range, nmin, xyt ? "" : "   (unusable)");
+      if (!xyt)
+        continue;
+
+      xyts[n] = xyt;
+      names[n] = argv[i];
+      n++;
+    }
+
+  if (n < 2)
+    {
+      g_print ("\nNeed at least two usable frames to score a match.\n");
+      return n ? 0 : 1;
+    }
+
+  /* bz3_threshold in the driver is 24: libfprint calls anything at or above
+   * that a match. Print every pair, so one bad press shows up as one bad row
+   * rather than condemning the whole set. */
+  g_print ("\n== bozorth3 cross-match (driver threshold 24) ==\n");
+  guint pairs = 0, passing = 0, best = 0, worst = G_MAXUINT;
+
+  for (guint a = 0; a < n; a++)
+    {
+      for (guint b = a + 1; b < n; b++)
+        {
+          g_autofree gchar *na = g_path_get_basename (names[a]);
+          g_autofree gchar *nb = g_path_get_basename (names[b]);
+          int probe_len = bozorth_probe_init (xyts[a]);
+          int score = bozorth_to_gallery (probe_len, xyts[a], xyts[b]);
+
+          pairs++;
+          best = MAX (best, (guint) score);
+          worst = MIN (worst, (guint) score);
+          if (score >= 24)
+            passing++;
+
+          g_print ("  %-18s vs %-18s score %3d  %s\n",
+                   na, nb, score, score >= 24 ? "MATCH" : "no match");
+        }
+    }
+
+  g_print ("\n== summary ==\n");
+  g_print ("  pairs %u, matching %u, best %u, worst %u\n",
+           pairs, passing, best, worst == G_MAXUINT ? 0 : worst);
+  if (passing == 0)
+    g_print ("  Nothing matches: these frames are not mutually registrable.\n");
+  else if (passing < pairs)
+    g_print ("  Partial: some presses register, so the image path is sound and\n"
+             "  the problem is frame-to-frame consistency or coverage.\n");
+  else
+    g_print ("  All pairs match: the frames are fine and the fault lies in\n"
+             "  enrolment or storage, not the image path.\n");
+
+  return 0;
+}
