@@ -331,6 +331,55 @@ frame_to_image (const guint8 *raw, MapMode mode, const guint16 *base,
   return img;
 }
 
+/* Read a binary PGM. Lets us run reference images of any size through the
+ * identical NBIS path, which is the only way to tell "our images are bad"
+ * apart from "this window is too small for NBIS". */
+static guint8 *
+read_pgm (const char *path, guint *w, guint *h)
+{
+  g_autofree gchar *data = NULL;
+  gsize len = 0;
+  g_autoptr(GError) error = NULL;
+  const gchar *p;
+  guint vals[3];
+  guint got = 0;
+
+  if (!g_file_get_contents (path, &data, &len, &error))
+    {
+      g_printerr ("  %s: %s\n", path, error->message);
+      return NULL;
+    }
+  if (len < 3 || data[0] != 'P' || data[1] != '5')
+    {
+      g_printerr ("  %s: not a binary PGM\n", path);
+      return NULL;
+    }
+
+  p = data + 2;
+  while (got < 3)
+    {
+      while (*p && (g_ascii_isspace (*p) || *p == '#'))
+        {
+          if (*p == '#')
+            while (*p && *p != '\n')
+              p++;
+          else
+            p++;
+        }
+      vals[got++] = (guint) g_ascii_strtoull (p, (gchar **) &p, 10);
+    }
+  p++;   /* single whitespace byte after maxval */
+
+  *w = vals[0];
+  *h = vals[1];
+  if ((gsize) (p - data) + (gsize) *w * *h > len)
+    {
+      g_printerr ("  %s: truncated pixel data\n", path);
+      return NULL;
+    }
+  return (guint8 *) g_memdup2 (p, (gsize) *w * *h);
+}
+
 static guint8 *
 read_frame (const char *path)
 {
@@ -523,16 +572,31 @@ main (int argc, char **argv)
 
   for (int i = first; i < argc; i++)
     {
-      g_autofree guint8 *raw = read_frame (argv[i]);
       g_autoptr(FpImage) img = NULL;
       g_autofree gchar *base = g_path_get_basename (argv[i]);
       struct xyt_struct *xyt;
       guint range = 0, nmin = 0;
 
-      if (!raw)
-        continue;
+      if (g_str_has_suffix (argv[i], ".pgm"))
+        {
+          guint pw = 0, ph = 0;
+          g_autofree guint8 *pix = read_pgm (argv[i], &pw, &ph);
 
-      img = frame_to_image (raw, mode, base_px, &range);
+          if (!pix)
+            continue;
+          img = fp_image_new (pw, ph);
+          memcpy (img->data, pix, (gsize) pw * ph);
+          img->flags = 0;
+          range = 255;
+        }
+      else
+        {
+          g_autofree guint8 *raw = read_frame (argv[i]);
+
+          if (!raw)
+            continue;
+          img = frame_to_image (raw, mode, base_px, &range);
+        }
       if (!detect_minutiae_sync (img))
         {
           g_print ("  %-26s 8-bit range %3u   detection FAILED\n", base, range);

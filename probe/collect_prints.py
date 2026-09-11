@@ -50,7 +50,8 @@ CHIP = "/dev/gpiochip0"
 SPIDEV = "/dev/spidev0.0"
 INT_LINE = 88
 RST_LINE = 130
-OUTDIR = "/home/skinny/Projects/fingerprint/phase6"
+OUTDIR = os.environ.get("COLLECT_OUTDIR",
+                       "/home/skinny/Projects/fingerprint/phase6")
 
 # Time allowed for the finger to come off between presses. Long enough that
 # the next arm is not looking at a finger still on the platen.
@@ -342,6 +343,40 @@ def main():
         # script spins forever. Collecting labelled frames needs neither:
         # the operator is in the loop, so prompt, and wait a fixed moment for
         # the finger to come off.
+
+        # Per-pixel flat-field reference.
+        #
+        # The vendor's engine applies a two-point piecewise-linear per-pixel
+        # calibration before matching (docs/engine-adapter.md: PPLIB, kr[]/b[]
+        # arrays with breakpoints at raw 256/2048, built from a multi-frame
+        # calibration pass). We apply none, and it shows: correlating our raw
+        # frames gives 0.829 between the SAME finger and 0.828 between
+        # DIFFERENT fingers - a fixed pattern common to every frame swamps the
+        # fingerprint entirely. Subtracting a crude estimate of it moved those
+        # to 0.284 vs 0.229, so this is the single largest known gap.
+        #
+        # Capture it properly: several frames of the empty platen, averaged.
+        basedir = os.path.join(OUTDIR, "base")
+        os.makedirs(basedir, exist_ok=True)
+        base_path = os.path.join(basedir, "clear.bin")
+        if not os.path.exists(base_path):
+            print("\n  >>> KEEP THE SENSOR COMPLETELY CLEAR <<<", flush=True)
+            time.sleep(2.0)
+            clear = []
+            for _ in range(8):
+                f = capture_once(spi_fd, int_fd, scramble=False)
+                if f is not None and check_crc(f):
+                    clear.append(f)
+            if clear:
+                with open(base_path, "wb") as fh:
+                    fh.write(average_frames(clear))
+                print(f"  flat-field reference from {len(clear)} clear frames"
+                      f" (spread {frame_spread(average_frames(clear))})", flush=True)
+            else:
+                print("  could not capture a clear reference", flush=True)
+
+            # A capture leaves the sensor unable to arm finger-down, so the
+            # arm below must start from a full wake; arm_down does that.
 
         print(f"\n  Collecting {count} frames for '{label}'.", flush=True)
         print("  Press firmly, and vary the position slightly each time -\n"
