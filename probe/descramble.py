@@ -65,6 +65,31 @@ UNRESOLVED / could not determine from static disassembly alone:
   `descramble()`; that default is an assumption, not a confirmed value, and
   the first several `keystream_next()` outputs from a freshly-seeded state
   may not match a real capture until this is checked against hardware.
+
+Resolved: the uninitialised scratch does not matter
+---------------------------------------------------
+The transcription noted that the upper 16 bits of the scratch word at
+[rsp+0x8] are read at 0x1800071c8 before ever being written, and flagged
+scratch0 as an unverified assumption. It is inert, for two reasons read
+directly from the tail of the function:
+
+  0x1800071c8  ecx = scratch & 0xFFFF0000     ; only the UPPER half is taken
+  0x1800071d2  eax |= ecx                     ; merged into eax's upper half
+  0x1800071e5  scratch = eax                  ; stored back
+  0x1800071ef  eax >>= 8
+  0x1800071f8  eax = al                       ; output uses byte 1 of eax
+  0x180007206  ecx = scratch & 0xFF           ; and byte 0
+  0x18000720e  return (byte0 << 8) | byte1    ; both from the LOW half
+
+The returned word is built only from bytes 0 and 1 of eax, and the state
+global at 0x18003ee64 is built from r9d/r10d/r11d (0x1800071fd/0x180007200),
+never from the scratch. So those upper bits only ever propagate themselves
+and can never reach either the output or the state.
+
+Verified empirically: seeding scratch0 with 0x00000000, 0xFFFF0000,
+0xDEAD0000 and 0x12340000 all produce the identical keystream
+ba02 d0f5 acc9 c10a 77d1 374f 2f89 326f. The generator depends solely on the
+32-bit state seeded from the key.
 """
 
 from __future__ import annotations
