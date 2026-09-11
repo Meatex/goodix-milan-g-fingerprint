@@ -344,6 +344,7 @@ main (int argc, char **argv)
   g_print ("   search: dx +-%d, dy +-%d, rotation +-%.0f deg in %.0f deg steps\n\n",
            MAX_DX, MAX_DY, MAX_ROT, ROT_STEP);
 
+  gdouble *scores = g_new0 (gdouble, (gsize) n * n);
   guint gen_n = 0, imp_n = 0;
   gdouble gen_sum = 0, imp_sum = 0;
   gdouble gen_min = 2, gen_max = -2, imp_min = 2, imp_max = -2;
@@ -356,6 +357,9 @@ main (int argc, char **argv)
         {
           gdouble s = best_score (&frames[a], &frames[b]);
           gboolean same = g_str_equal (frames[a].label, frames[b].label);
+
+          scores[a * n + b] = s;
+          scores[b * n + a] = s;
 
           if (same)
             {
@@ -375,6 +379,124 @@ main (int argc, char **argv)
             }
         }
     }
+
+  /* Pairwise statistics understate real performance. Enrolment stores
+   * several templates and verification succeeds if the probe matches ANY of
+   * them, so the operative number is, per probe frame, the best score against
+   * its own gallery versus the best against every other finger. */
+  {
+    gdouble *gbest = g_new0 (gdouble, n);
+    gdouble *ibest = g_new0 (gdouble, n);
+
+    for (guint a = 0; a < n; a++)
+      {
+        gbest[a] = -2;
+        ibest[a] = -2;
+        for (guint b = 0; b < n; b++)
+          {
+            gdouble sc;
+
+            if (a == b)
+              continue;
+            sc = scores[a * n + b];
+            if (g_str_equal (frames[a].label, frames[b].label))
+              gbest[a] = MAX (gbest[a], sc);
+            else
+              ibest[a] = MAX (ibest[a], sc);
+          }
+      }
+
+    gdouble worst_gen = 2, best_imp = -2;
+
+    for (guint a = 0; a < n; a++)
+      {
+        worst_gen = MIN (worst_gen, gbest[a]);
+        best_imp = MAX (best_imp, ibest[a]);
+      }
+
+    g_print ("  best-of-gallery per probe frame (%u frames):\n", n);
+    g_print ("    own finger : worst %.3f\n", worst_gen);
+    g_print ("    other finger: best %.3f\n", best_imp);
+
+    guint reject = 0;
+
+    for (gdouble t = 0.0; t <= 1.0; t += 0.005)
+      {
+        guint fa = 0, fr = 0;
+
+        for (guint a = 0; a < n; a++)
+          {
+            if (ibest[a] >= t)
+              fa++;
+            if (gbest[a] < t)
+              fr++;
+          }
+        if (fa == 0)
+          {
+            g_print ("    zero-false-accept threshold %.3f -> %u/%u frames "
+                     "verify (%.0f%%)\n", t, n - fr, n,
+                     100.0 * (n - fr) / n);
+            reject = 1;
+            break;
+          }
+      }
+    if (!reject)
+      g_print ("    no threshold achieves zero false accepts\n");
+
+    /* Does enrolling more presses fix the rejections? Simulate galleries of
+     * increasing size: the first k frames of a finger are the enrolled
+     * templates, the rest are probes. The threshold is fixed at whatever
+     * gives zero false accepts over every cross-finger comparison. */
+    {
+      gdouble t = best_imp + 0.001;
+
+      g_print ("\n    at the zero-false-accept threshold %.3f:\n", t);
+      for (guint k = 1; k <= 5; k++)
+        {
+          guint probes = 0, accepted = 0;
+
+          for (guint a = 0; a < n; a++)
+            {
+              guint seen = 0;
+              gboolean is_probe = TRUE;
+              gdouble best = -2;
+
+              /* frames of this label before a are the gallery */
+              for (guint b = 0; b < n; b++)
+                {
+                  if (!g_str_equal (frames[a].label, frames[b].label))
+                    continue;
+                  if (b == a)
+                    {
+                      is_probe = (seen >= k);
+                      break;
+                    }
+                  seen++;
+                }
+              if (!is_probe)
+                continue;
+
+              seen = 0;
+              for (guint b = 0; b < n && seen < k; b++)
+                {
+                  if (b == a || !g_str_equal (frames[a].label, frames[b].label))
+                    continue;
+                  best = MAX (best, scores[a * n + b]);
+                  seen++;
+                }
+              probes++;
+              if (best >= t)
+                accepted++;
+            }
+          if (probes)
+            g_print ("      gallery of %u: %u/%u probes verify (%.0f%%)\n",
+                     k, accepted, probes, 100.0 * accepted / probes);
+        }
+    }
+    g_print ("\n");
+    g_free (gbest);
+    g_free (ibest);
+  }
 
   g_print ("  genuine : %2u pairs, %.3f .. %.3f, mean %.3f\n",
            gen_n, gen_min, gen_max, gen_sum / MAX (gen_n, 1));

@@ -1,0 +1,44 @@
+--- no correction, native geometry ---
+== genuine vs impostor (driver threshold 24) ==
+
+== summary ==
+  genuine : 81 pairs, score 0..0, mean 0.0, 81 below threshold
+  impostor: 72 pairs, score 0..0, mean 0.0, 0 FALSE ACCEPTS
+
+  separation: worst genuine 0 vs best impostor 0 -> OVERLAPPING (insecure)
+  no threshold separates these two distributions: the
+  minutiae carry too little identity to be trusted
+--- flat-field corrected, native geometry ---
+    minutiae detection failed: No minutiae found
+    minutiae detection failed: No minutiae found
+== genuine vs impostor (driver threshold 24) ==
+
+== summary ==
+  genuine : 65 pairs, score 0..0, mean 0.0, 65 below threshold
+  impostor: 55 pairs, score 0..0, mean 0.0, 0 FALSE ACCEPTS
+
+  separation: worst genuine 0 vs best impostor 0 -> OVERLAPPING (insecure)
+  no threshold separates these two distributions: the
+  minutiae carry too little identity to be trusted
+--- flat-field corrected, isotropic 2x (egis0570/aes3500 precedent) ---
+== genuine vs impostor (driver threshold 24) ==
+
+== summary ==
+  genuine : 81 pairs, score 0..0, mean 0.0, 81 below threshold
+  impostor: 72 pairs, score 0..0, mean 0.0, 0 FALSE ACCEPTS
+
+  separation: worst genuine 0 vs best impostor 0 -> OVERLAPPING (insecure)
+  no threshold separates these two distributions: the
+  minutiae carry too little identity to be trusted
+--- estimated fixed pattern (mean of presses) ---
+  genuine : 45 pairs, 0.126 .. 0.854, mean 0.271
+  impostor: 108 pairs, 0.113 .. 0.558, mean 0.246
+
+  best operating point: threshold 0.505 -> FAR 0.9%, FRR 91.1%
+  NOT USABLE as-is: the distributions overlap too much
+--- measured flat-field reference ---
+  genuine : 45 pairs, 0.068 .. 0.874, mean 0.248
+  impostor: 108 pairs, 0.071 .. 0.584, mean 0.223
+
+  best operating point: threshold 0.410 -> FAR 7.4%, FRR 84.4%
+  NOT USABLE as-is: the distributions overlap too much
