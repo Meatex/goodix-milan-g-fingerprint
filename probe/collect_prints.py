@@ -52,9 +52,12 @@ INT_LINE = 88
 RST_LINE = 130
 OUTDIR = "/home/skinny/Projects/fingerprint/phase6"
 
-LIFT_FLOOR_PCT = 103      # same rule the driver uses
-LIFT_POLL_S = 0.12
-LIFT_MAX_POLLS = 60
+# Time allowed for the finger to come off between presses. Long enough that
+# the next arm is not looking at a finger still on the platen.
+LIFT_PAUSE_S = 1.5
+
+# A press that never arrives must not wedge the run.
+MAX_ATTEMPTS_PER_FRAME = 4
 
 # The vendor's engine takes a frame STACK per sample, not one frame: its
 # input struct carries frame_count at +0x18 and rejects zero outright
@@ -62,6 +65,10 @@ LIFT_MAX_POLLS = 60
 # a burst lets us average, which raises SNR with real data instead of
 # inventing detail by interpolation.
 BURST = 4
+
+# Events younger than this after an arm are the arm's own writes landing,
+# not a finger. Measured at 23-24 ms; real presses came no sooner than 595 ms.
+SETTLE_S = 0.10
 
 
 def drain(poller, int_fd):
@@ -130,6 +137,12 @@ def average_frames(frames):
 
 
 def arm_down(spi_fd, poller, int_fd, thresholds):
+    """Every vendor arm begins with wake() and a full interrupt clear
+    (Milan_SetWaitFingerDown, 0x18000c518). Skipping that is why a capture
+    used to leave the sensor unable to arm: the previous cause stays latched
+    and the arm is silently refused."""
+    wake(spi_fd)
+    gx.write16(spi_fd, 0x0124, 0x00FF)
     for addr, value in FDT_DOWN:
         gx.write16(spi_fd, addr, value)
     for reg, value in zip(FDT_REGS, thresholds):
@@ -139,7 +152,20 @@ def arm_down(spi_fd, poller, int_fd, thresholds):
     gx.write_cmd(spi_fd, 0xC1)
 
 
-def wait_press(spi_fd, poller, int_fd, timeout_s=30):
+def wait_press(spi_fd, poller, int_fd, thresholds, timeout_s=30):
+    """Wait for a real finger-down.
+
+    Two things make this harder than it looks, both learned the hard way:
+
+      * Arming writes ~25 registers and issues cmd 0xC1, and those writes
+        generate their own edge ~24 ms later that reports 0x0002 - byte
+        identical to a real press. Anything inside the settle window is that
+        artifact.
+      * FDT is ONE-SHOT. The arm is consumed by whatever fires first, so
+        discarding the artifact without re-arming leaves the sensor waiting
+        for nothing, and no later press can ever be seen. That is exactly why
+        this script could not get past the first touch.
+    """
     deadline = time.time() + timeout_s
     armed_at = time.time()
     while time.time() < deadline:
@@ -148,25 +174,129 @@ def wait_press(spi_fd, poller, int_fd, timeout_s=30):
         g.read_event(int_fd)
         st = gx.read16(spi_fd, 0x0126)
         gx.write16(spi_fd, 0x0124, st)
-        # Arming produces its own event ~24 ms later that looks exactly like a
-        # press; anything that early is that artifact, not a finger.
-        if (st & 0x07FF) == 0x0002 and time.time() - armed_at > 0.1:
-            return True
-    return False
+        age = time.time() - armed_at
 
-
-def wait_lift(spi_fd, int_fd, floor):
-    """Image-based, same approach as the driver: poll until the frame's
-    spread falls back to the clear-platen floor."""
-    for _ in range(LIFT_MAX_POLLS):
-        time.sleep(LIFT_POLL_S)
-        frame = capture_once(spi_fd, int_fd, scramble=False)
-        if frame is None or not check_crc(frame):
+        if age < SETTLE_S:
+            # Artifact of our own arming: re-arm, or the one-shot is spent.
+            arm_down(spi_fd, poller, int_fd, thresholds)
+            armed_at = time.time()
             continue
-        spread = frame_spread(frame)
-        if spread <= floor * LIFT_FLOOR_PCT // 100:
+
+        if (st & 0x07FF) == 0x0002:
             return True
+
+        # Any other cause also consumes the arm; re-arm and keep waiting.
+        arm_down(spi_fd, poller, int_fd, thresholds)
+        armed_at = time.time()
     return False
+
+
+def average_frames(frames):
+    """Mean of a burst, re-encoded into the wire format.
+
+    Averaging N frames of the same stationary finger cuts uncorrelated noise
+    by sqrt(N) while leaving ridge structure untouched - real information,
+    unlike upsampling, which can only smooth what is already there.
+    """
+    if len(frames) == 1:
+        return frames[0]
+
+    stacks = [unpack12(f) for f in frames]
+    n = len(stacks)
+    mean = [sum(s[i] for s in stacks) // n for i in range(len(stacks[0]))]
+
+    # Re-pack into the sensor's own 4-byte/6-byte 12-bit layout so the result
+    # is indistinguishable from a captured frame to every other tool.
+    out = bytearray(frames[0])
+    for line in range(176):
+        base = line * 102
+        x = 0
+        pos = 0
+        while x < 54:
+            idx = line * 54 + x
+            if 54 - x == 2:
+                a, b = mean[idx], mean[idx + 1]
+                out[base + pos + 0] = ((b << 4) & 0xF0) | ((a >> 8) & 0x0F)
+                out[base + pos + 1] = a & 0xFF
+                out[base + pos + 3] = (b >> 4) & 0xFF
+                x += 2
+                pos += 4
+            else:
+                a, b, c, d = mean[idx], mean[idx + 1], mean[idx + 2], mean[idx + 3]
+                out[base + pos + 0] = ((b << 4) & 0xF0) | ((a >> 8) & 0x0F)
+                out[base + pos + 1] = a & 0xFF
+                out[base + pos + 2] = c & 0xFF
+                out[base + pos + 3] = (b >> 4) & 0xFF
+                out[base + pos + 4] = (d >> 4) & 0xFF
+                out[base + pos + 5] = ((d << 4) & 0xF0) | ((c >> 8) & 0x0F)
+                x += 4
+                pos += 6
+
+    # Re-stamp the CRC, which every downstream tool checks. The trailer is
+    # two big-endian 16-bit halves with the LOW half first, not a plain
+    # big-endian word (see check_crc in capture_image.py).
+    crc = crc32_mpeg2(bytes(out[:17952]))
+    out[17952] = (crc >> 8) & 0xFF
+    out[17953] = crc & 0xFF
+    out[17954] = (crc >> 24) & 0xFF
+    out[17955] = (crc >> 16) & 0xFF
+    return bytes(out)
+
+
+def arm_down(spi_fd, poller, int_fd, thresholds):
+    """Every vendor arm begins with wake() and a full interrupt clear
+    (Milan_SetWaitFingerDown, 0x18000c518). Skipping that is why a capture
+    used to leave the sensor unable to arm: the previous cause stays latched
+    and the arm is silently refused."""
+    wake(spi_fd)
+    gx.write16(spi_fd, 0x0124, 0x00FF)
+    for addr, value in FDT_DOWN:
+        gx.write16(spi_fd, addr, value)
+    for reg, value in zip(FDT_REGS, thresholds):
+        gx.write16(spi_fd, reg, value)
+    gx.write16(spi_fd, 0x0228, 0x0000)
+    drain(poller, int_fd)
+    gx.write_cmd(spi_fd, 0xC1)
+
+
+def wait_press(spi_fd, poller, int_fd, thresholds, timeout_s=30):
+    """Wait for a real finger-down.
+
+    Two things make this harder than it looks, both learned the hard way:
+
+      * Arming writes ~25 registers and issues cmd 0xC1, and those writes
+        generate their own edge ~24 ms later that reports 0x0002 - byte
+        identical to a real press. Anything inside the settle window is that
+        artifact.
+      * FDT is ONE-SHOT. The arm is consumed by whatever fires first, so
+        discarding the artifact without re-arming leaves the sensor waiting
+        for nothing, and no later press can ever be seen. That is exactly why
+        this script could not get past the first touch.
+    """
+    deadline = time.time() + timeout_s
+    armed_at = time.time()
+    while time.time() < deadline:
+        if not poller.poll(200):
+            continue
+        g.read_event(int_fd)
+        st = gx.read16(spi_fd, 0x0126)
+        gx.write16(spi_fd, 0x0124, st)
+        age = time.time() - armed_at
+
+        if age < SETTLE_S:
+            # Artifact of our own arming: re-arm, or the one-shot is spent.
+            arm_down(spi_fd, poller, int_fd, thresholds)
+            armed_at = time.time()
+            continue
+
+        if (st & 0x07FF) == 0x0002:
+            return True
+
+        # Any other cause also consumes the arm; re-arm and keep waiting.
+        arm_down(spi_fd, poller, int_fd, thresholds)
+        armed_at = time.time()
+    return False
+
 
 
 def main():
@@ -204,20 +334,30 @@ def main():
         read_fdt_base(spi_fd)
         thresholds = postprocess(read_fdt_base(spi_fd))
 
-        # Clear-platen reference for lift detection.
-        clear = capture_once(spi_fd, int_fd, scramble=False)
-        floor = frame_spread(clear) if clear and check_crc(clear) else 600
-        print(f"  clear-platen spread {floor}", flush=True)
+        # Deliberately no clear-platen capture and no image-based lift
+        # detection here. A capture leaves the sensor unable to arm
+        # finger-down, which is what made this script ignore the very first
+        # touch; and a learned floor can latch onto a finger-present value,
+        # after which every later press is rejected as "too light" and the
+        # script spins forever. Collecting labelled frames needs neither:
+        # the operator is in the loop, so prompt, and wait a fixed moment for
+        # the finger to come off.
 
         print(f"\n  Collecting {count} frames for '{label}'.", flush=True)
         print("  Press firmly, and vary the position slightly each time -\n"
               "  that is what real enrolment sees.\n", flush=True)
 
         taken = 0
+        attempts = 0
         while taken < count:
+            if attempts >= MAX_ATTEMPTS_PER_FRAME:
+                print(f"\n  Giving up on frame {taken + 1} after {attempts} "
+                      f"attempts; collected {taken}.", flush=True)
+                break
+            attempts += 1
             arm_down(spi_fd, poller, int_fd, thresholds)
             print(f"  [{taken + 1}/{count}] press now...", end="", flush=True)
-            if not wait_press(spi_fd, poller, int_fd):
+            if not wait_press(spi_fd, poller, int_fd, thresholds):
                 print(" no press seen, retrying", flush=True)
                 continue
 
@@ -232,12 +372,9 @@ def main():
             frame = burst[0]
 
             spread = frame_spread(frame)
-            if spread <= floor * LIFT_FLOOR_PCT // 100:
-                print(f" too light (spread {spread} vs floor {floor}), retrying",
-                      flush=True)
-                continue
 
             taken += 1
+            attempts = 0
 
             # Individual frames, for measuring what one capture is worth.
             rawdir = os.path.join(OUTDIR, "single")
@@ -253,9 +390,8 @@ def main():
             print(f" captured {len(burst)} frames (spread {spread})"
                   f" -> {os.path.basename(path)}", flush=True)
 
-            print("      lift...", end="", flush=True)
-            print(" ok" if wait_lift(spi_fd, int_fd, floor) else " (timed out)",
-                  flush=True)
+            print("      lift your finger", flush=True)
+            time.sleep(LIFT_PAUSE_S)
 
         print(f"\n  Done. {taken} frames in {OUTDIR}", flush=True)
     finally:
