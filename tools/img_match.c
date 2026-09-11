@@ -540,8 +540,20 @@ main (int argc, char **argv)
         }
 
       xyt = image_to_xyt (img, &nmin);
-      g_print ("  %-26s 8-bit range %3u   minutiae %u%s\n",
-               base, range, nmin, xyt ? "" : "   (unusable)");
+      {
+        /* Mean NBIS reliability distinguishes "few but solid" minutiae from
+         * "few and junk", which decides whether the sensor is merely small
+         * or the image is genuinely unusable. */
+        GPtrArray *mins = fp_image_get_minutiae (img);
+        gdouble rel = 0;
+
+        if (mins)
+          for (guint k = 0; k < mins->len; k++)
+            rel += ((struct fp_minutia *) g_ptr_array_index (mins, k))->reliability;
+        g_print ("  %-26s 8-bit range %3u   minutiae %2u   mean reliability %.2f%s\n",
+                 base, range, nmin, mins && mins->len ? rel / mins->len : 0.0,
+                 xyt ? "" : "   (unusable)");
+      }
       if (!xyt)
         continue;
 

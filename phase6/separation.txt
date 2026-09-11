@@ -1,0 +1,58 @@
+
+===== map=highpass geometry=264x264 frames=averaged =====
+== genuine vs impostor (driver threshold 24) ==
+  FALSE ACCEPT  left-index-2.bin   vs right-index-2.bin  score 27
+  FALSE ACCEPT  left-index-4.bin   vs right-index-2.bin  score 30
+  FALSE ACCEPT  left-index-4.bin   vs right-index-3.bin  score 28
+  FALSE ACCEPT  left-index-4.bin   vs right-index-5.bin  score 28
+  FALSE ACCEPT  left-index-6.bin   vs right-index-2.bin  score 36
+  FALSE ACCEPT  left-index-6.bin   vs right-index-3.bin  score 35
+  FALSE ACCEPT  left-index-6.bin   vs right-index-5.bin  score 41
+  FALSE ACCEPT  left-index-6.bin   vs right-index-6.bin  score 37
+  FALSE ACCEPT  left-index-6.bin   vs right-middle-6.bin score 42
+
+== summary ==
+  genuine : 81 pairs, score 0..36, mean 10.8, 74 below threshold
+  impostor: 72 pairs, score 0..42, mean 12.2, 9 FALSE ACCEPTS
+
+  separation: worst genuine 0 vs best impostor 42 -> OVERLAPPING (insecure)
+  no threshold separates these two distributions: the
+  minutiae carry too little identity to be trusted
+
+===== map=stretch geometry=176x54 frames=averaged =====
+== genuine vs impostor (driver threshold 24) ==
+
+== summary ==
+  genuine : 81 pairs, score 0..0, mean 0.0, 81 below threshold
+  impostor: 72 pairs, score 0..0, mean 0.0, 0 FALSE ACCEPTS
+
+  separation: worst genuine 0 vs best impostor 0 -> OVERLAPPING (insecure)
+  no threshold separates these two distributions: the
+  minutiae carry too little identity to be trusted
+
+===== map=highpass geometry=264x264 frames=single =====
+== genuine vs impostor (driver threshold 24) ==
+  FALSE ACCEPT  left-index-6.bin   vs right-index-2.bin  score 28
+  FALSE ACCEPT  left-index-6.bin   vs right-index-3.bin  score 36
+  FALSE ACCEPT  left-index-6.bin   vs right-index-4.bin  score 24
+  FALSE ACCEPT  left-index-6.bin   vs right-index-6.bin  score 26
+  FALSE ACCEPT  left-index-6.bin   vs right-middle-6.bin score 25
+
+== summary ==
+  genuine : 81 pairs, score 0..42, mean 10.6, 75 below threshold
+  impostor: 72 pairs, score 0..36, mean 9.8, 5 FALSE ACCEPTS
+
+  separation: worst genuine 0 vs best impostor 36 -> OVERLAPPING (insecure)
+  no threshold separates these two distributions: the
+  minutiae carry too little identity to be trusted
+
+===== map=stretch geometry=176x54 frames=single =====
+== genuine vs impostor (driver threshold 24) ==
+
+== summary ==
+  genuine : 81 pairs, score 0..0, mean 0.0, 81 below threshold
+  impostor: 72 pairs, score 0..0, mean 0.0, 0 FALSE ACCEPTS
+
+  separation: worst genuine 0 vs best impostor 0 -> OVERLAPPING (insecure)
+  no threshold separates these two distributions: the
+  minutiae carry too little identity to be trusted
