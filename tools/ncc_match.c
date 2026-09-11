@@ -42,7 +42,7 @@
 #define MAX_DX    24
 #define MAX_DY    12
 #define MAX_ROT   15.0
-#define ROT_STEP  3.0
+#define ROT_STEP  1.0
 #define N_ROT     ((int) (2 * MAX_ROT / ROT_STEP) + 1)
 
 /* Overlap smaller than this is not evidence of anything. */
@@ -451,7 +451,7 @@ main (int argc, char **argv)
       gdouble t = best_imp + 0.001;
 
       g_print ("\n    at the zero-false-accept threshold %.3f:\n", t);
-      for (guint k = 1; k <= 5; k++)
+      for (guint k = 1; k <= 20; k++)
         {
           guint probes = 0, accepted = 0;
 
