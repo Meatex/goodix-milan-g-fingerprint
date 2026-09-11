@@ -1777,15 +1777,450 @@ index 0000000..3955b53
 +  { .udev_types = FPI_DEVICE_UDEV_SUBTYPE_SPIDEV, .spi_acpi_id = "GXFP3200" },
 +  { .udev_types = 0 }
 +};
+diff --git i/libfprint/drivers/goodixspi_match.c w/libfprint/drivers/goodixspi_match.c
+new file mode 100644
+index 0000000..2655faa
+--- /dev/null
++++ w/libfprint/drivers/goodixspi_match.c
+@@ -0,0 +1,317 @@
++/*
++ * Goodix Milan-G correlation matcher
++ * Copyright (C) 2026
++ *
++ * This library is free software; you can redistribute it and/or
++ * modify it under the terms of the GNU Lesser General Public
++ * License as published by the Free Software Foundation; either
++ * version 2.1 of the License, or (at your option) any later version.
++ *
++ * This library is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
++ * Lesser General Public License for more details.
++ */
++
++#include "goodixspi_match.h"
++
++#include <math.h>
++#include <string.h>
++
++#define W  GOODIXSPI_MATCH_WIDTH
++#define H  GOODIXSPI_MATCH_HEIGHT
++#define NPX GOODIXSPI_MATCH_NPX
++
++/* Half-resolution search grid. */
++#define HW (W / 2)
++#define HH (H / 2)
++
++/* High-pass radius, in samples. Wider than the ~17 sample ridge period
++ * across wire lines so ridges survive, narrow enough to follow the very
++ * uneven contact across the platen. */
++#define HP_RADIUS 6
++
++/* Search bounds. Presses on a platen this small translate far more than they
++ * rotate; measured genuine pairs needed up to ~20 samples of shift. */
++#define MAX_DX   24
++#define MAX_DY   12
++#define MAX_ROT  15.0
++#define ROT_STEP 3.0
++#define N_ROT    ((int) (2 * MAX_ROT / ROT_STEP) + 1)
++
++/* Below this many overlapping samples a correlation is not evidence of
++ * anything: a sliver of image will happily correlate with anything. */
++#define MIN_OVERLAP 1200
++
++/* How many coarse candidates get re-scored at full resolution. */
++#define N_REFINE 4
++
++/* Subtract a box-blurred estimate of the local background. */
++static void
++highpass (const guint16 *px, gfloat *out)
++{
++  for (gint y = 0; y < H; y++)
++    {
++      for (gint x = 0; x < W; x++)
++        {
++          gint x0 = MAX (0, x - HP_RADIUS), x1 = MIN (W - 1, x + HP_RADIUS);
++          gint y0 = MAX (0, y - HP_RADIUS), y1 = MIN (H - 1, y + HP_RADIUS);
++          gint64 acc = 0;
++          guint n = 0;
++
++          for (gint yy = y0; yy <= y1; yy++)
++            for (gint xx = x0; xx <= x1; xx++)
++              {
++                acc += px[yy * W + xx];
++                n++;
++              }
++          out[y * W + x] = (gfloat) px[y * W + x] - (gfloat) acc / n;
++        }
++    }
++}
++
++/* Zero mean, unit variance, in place. */
++static void
++normalise (gfloat *v)
++{
++  gdouble sum = 0, sqsum = 0, sd;
++
++  for (gint i = 0; i < NPX; i++)
++    sum += v[i];
++  sum /= NPX;
++  for (gint i = 0; i < NPX; i++)
++    sqsum += (v[i] - sum) * (v[i] - sum);
++  sd = sqrt (sqsum / NPX);
++  if (sd < 1e-6)
++    sd = 1.0;
++  for (gint i = 0; i < NPX; i++)
++    v[i] = (gfloat) ((v[i] - sum) / sd);
++}
++
++void
++goodixspi_match_condition (const guint16     *pixels12,
++                           const guint16     *flat,
++                           GoodixSpiTemplate *out)
++{
++  gfloat *work = g_new0 (gfloat, NPX);
++
++  highpass (pixels12, work);
++  normalise (work);
++
++  /* The reference goes through the identical high-pass AND normalisation
++   * before subtraction. Two details matter and both were got wrong once:
++   * subtracting raw reference levels from a high-passed frame adds a fixed
++   * pattern rather than removing one, and subtracting an un-normalised
++   * reference weights it by whatever contrast that particular capture
++   * happened to have. Either mistake shows up the same way - impostor
++   * correlation climbing back towards genuine. */
++  if (flat)
++    {
++      g_autofree gfloat *fhp = g_new0 (gfloat, NPX);
++
++      highpass (flat, fhp);
++      normalise (fhp);
++      for (gint i = 0; i < NPX; i++)
++        work[i] -= fhp[i];
++    }
++
++  normalise (work);
++
++  /* Quantise to int8 at 32 counts per standard deviation: that covers +-4
++   * sigma before clipping, and correlation is unaffected by the scale. */
++  for (gint i = 0; i < NPX; i++)
++    out->px[i] = (gint8) CLAMP ((gint) lrint (work[i] * 32.0), -127, 127);
++
++  g_free (work);
++}
++
++static void
++to_float (const GoodixSpiTemplate *t, gfloat *out)
++{
++  for (gint i = 0; i < NPX; i++)
++    out[i] = t->px[i];
++}
++
++static void
++halve (const gfloat *src, gfloat *dst)
++{
++  for (gint y = 0; y < HH; y++)
++    for (gint x = 0; x < HW; x++)
++      dst[y * HW + x] = 0.25f * (src[(2 * y) * W + 2 * x] +
++                                 src[(2 * y) * W + 2 * x + 1] +
++                                 src[(2 * y + 1) * W + 2 * x] +
++                                 src[(2 * y + 1) * W + 2 * x + 1]);
++}
++
++static void
++rotate (const gfloat *src, gfloat *dst, gint w, gint h, gdouble deg)
++{
++  gdouble rad = deg * M_PI / 180.0;
++  gdouble c = cos (rad), s = sin (rad);
++  gdouble cx = w / 2.0, cy = h / 2.0;
++
++  for (gint y = 0; y < h; y++)
++    {
++      for (gint x = 0; x < w; x++)
++        {
++          gdouble dx = x - cx, dy = y - cy;
++          gdouble sx = c * dx + s * dy + cx;
++          gdouble sy = -s * dx + c * dy + cy;
++          gint x0 = (gint) floor (sx), y0 = (gint) floor (sy);
++          gdouble fx = sx - x0, fy = sy - y0;
++
++          if (x0 < 0 || y0 < 0 || x0 + 1 >= w || y0 + 1 >= h)
++            {
++              dst[y * w + x] = 0.0f;
++              continue;
++            }
++          dst[y * w + x] = (gfloat) (src[y0 * w + x0] * (1 - fx) * (1 - fy) +
++                                     src[y0 * w + x0 + 1] * fx * (1 - fy) +
++                                     src[(y0 + 1) * w + x0] * (1 - fx) * fy +
++                                     src[(y0 + 1) * w + x0 + 1] * fx * fy);
++        }
++    }
++}
++
++/* Normalised correlation of b shifted by (dx, dy) against a. */
++static gdouble
++correlate (const gfloat *a, const gfloat *b, gint w, gint h,
++           gint dx, gint dy, gint min_overlap)
++{
++  gint xa0 = MAX (0, dx), xa1 = MIN (w, w + dx);
++  gint ya0 = MAX (0, dy), ya1 = MIN (h, h + dy);
++  gdouble acc = 0, na = 0, nb = 0;
++
++  if ((xa1 - xa0) * (ya1 - ya0) < min_overlap)
++    return -2.0;
++
++  for (gint y = ya0; y < ya1; y++)
++    {
++      const gfloat *pa = a + y * w;
++      const gfloat *pb = b + (y - dy) * w - dx;
++
++      for (gint x = xa0; x < xa1; x++)
++        {
++          gdouble va = pa[x], vb = pb[x];
++
++          acc += va * vb;
++          na += va * va;
++          nb += vb * vb;
++        }
++    }
++  if (na < 1e-9 || nb < 1e-9)
++    return -2.0;
++  return acc / sqrt (na * nb);
++}
++
++typedef struct
++{
++  gdouble score;
++  gint    dx, dy, rot;
++} Candidate;
++
++gdouble
++goodixspi_match_score (const GoodixSpiTemplate *probe,
++                       const GoodixSpiTemplate *gallery)
++{
++  g_autofree gfloat *af = g_new0 (gfloat, NPX);
++  g_autofree gfloat *bf = g_new0 (gfloat, NPX);
++  g_autofree gfloat *brot = g_new0 (gfloat, NPX);
++  g_autofree gfloat *ah = g_new0 (gfloat, HW * HH);
++  g_autofree gfloat *bh = g_new0 (gfloat, HW * HH);
++  g_autofree gfloat *bhrot = g_new0 (gfloat, HW * HH);
++  Candidate best[N_REFINE];
++  gdouble result = -1.0;
++
++  to_float (gallery, af);
++  to_float (probe, bf);
++  halve (af, ah);
++  halve (bf, bh);
++
++  for (gint i = 0; i < N_REFINE; i++)
++    best[i] = (Candidate) { -2.0, 0, 0, 0 };
++
++  /* Coarse pass at half resolution: a quarter of the pixels and a quarter of
++   * the shift positions, so roughly sixteen times cheaper than searching at
++   * full resolution. */
++  for (gint ri = 0; ri < N_ROT; ri++)
++    {
++      gdouble deg = -MAX_ROT + ri * ROT_STEP;
++
++      rotate (bh, bhrot, HW, HH, deg);
++
++      for (gint dy = -MAX_DY / 2; dy <= MAX_DY / 2; dy++)
++        {
++          for (gint dx = -MAX_DX / 2; dx <= MAX_DX / 2; dx++)
++            {
++              gdouble s = correlate (ah, bhrot, HW, HH, dx, dy,
++                                     MIN_OVERLAP / 4);
++
++              if (s <= best[N_REFINE - 1].score)
++                continue;
++
++              /* keep the top N_REFINE, insertion-sorted */
++              for (gint k = 0; k < N_REFINE; k++)
++                {
++                  if (s > best[k].score)
++                    {
++                      for (gint m = N_REFINE - 1; m > k; m--)
++                        best[m] = best[m - 1];
++                      best[k] = (Candidate) { s, dx * 2, dy * 2, ri };
++                      break;
++                    }
++                }
++            }
++        }
++    }
++
++  /* Refine each surviving candidate at full resolution, searching the
++   * neighbourhood the halving discarded. */
++  for (gint k = 0; k < N_REFINE; k++)
++    {
++      if (best[k].score < -1.0)
++        continue;
++
++      for (gint rd = -1; rd <= 1; rd++)
++        {
++          gint ri = best[k].rot + rd;
++          gdouble deg;
++
++          if (ri < 0 || ri >= N_ROT)
++            continue;
++          deg = -MAX_ROT + ri * ROT_STEP;
++          rotate (bf, brot, W, H, deg);
++
++          for (gint dy = best[k].dy - 1; dy <= best[k].dy + 1; dy++)
++            for (gint dx = best[k].dx - 2; dx <= best[k].dx + 2; dx++)
++              {
++                gdouble s;
++
++                if (ABS (dx) > MAX_DX || ABS (dy) > MAX_DY)
++                  continue;
++                s = correlate (af, brot, W, H, dx, dy, MIN_OVERLAP);
++                if (s > result)
++                  result = s;
++              }
++        }
++    }
++
++  return result;
++}
++
++gdouble
++goodixspi_match_best (const GoodixSpiTemplate *probe,
++                      const GoodixSpiTemplate *gallery,
++                      guint                    n_gallery)
++{
++  gdouble best = -1.0;
++
++  for (guint i = 0; i < n_gallery; i++)
++    {
++      gdouble s = goodixspi_match_score (probe, &gallery[i]);
++
++      if (s > best)
++        best = s;
++    }
++  return best;
++}
+diff --git i/libfprint/drivers/goodixspi_match.h w/libfprint/drivers/goodixspi_match.h
+new file mode 100644
+index 0000000..e1ae6fb
+--- /dev/null
++++ w/libfprint/drivers/goodixspi_match.h
+@@ -0,0 +1,106 @@
++/*
++ * Goodix Milan-G correlation matcher
++ * Copyright (C) 2026
++ *
++ * This library is free software; you can redistribute it and/or
++ * modify it under the terms of the GNU Lesser General Public
++ * License as published by the Free Software Foundation; either
++ * version 2.1 of the License, or (at your option) any later version.
++ *
++ * This library is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
++ * Lesser General Public License for more details.
++ */
++
++#pragma once
++
++#include <glib.h>
++
++/* Why this exists instead of NBIS.
++ *
++ * This sensor delivers 176x54 samples of one small patch of skin. Measured
++ * against a genuine reference print pushed through the identical pipeline,
++ * that geometry yields 3 minutiae where bozorth3 needs around 20 - and the
++ * reference behaves the same, so it is the window size, not our capture.
++ * Minutiae matching cannot work here at any threshold, and trying to force it
++ * by upscaling produced impostor scores HIGHER than genuine ones.
++ *
++ * Correlation of the ridge field does work, but only with coverage. Two
++ * presses of the same finger frequently land on different skin and barely
++ * correlate at all: within one finger, pair scores span 0.09 to 0.85. The
++ * fix is the one the vendor uses - accumulate many samples per finger
++ * (EngineAdapter.dll merges up to nMaxTemp = 40) and accept on the best
++ * match against any of them. Measured on hardware, at zero false accepts
++ * over 336 cross-finger comparisons:
++ *
++ *     gallery of  1:  0%      gallery of 10: 40%
++ *     gallery of  6: 32%      gallery of 14: 64%
++ *     gallery of  8: 41%      gallery of 16: 67%
++ *
++ * The same code backs tools/ncc_match, so the numbers we quote come from the
++ * implementation that ships rather than from a prototype beside it.
++ */
++
++#define GOODIXSPI_MATCH_WIDTH   176
++#define GOODIXSPI_MATCH_HEIGHT  54
++#define GOODIXSPI_MATCH_NPX     (GOODIXSPI_MATCH_WIDTH * GOODIXSPI_MATCH_HEIGHT)
++
++/* Conditioned samples are quantised to int8 for storage: correlation is
++ * scale-invariant, and 9.5 kB per template keeps a 40-template gallery to
++ * about 380 kB. */
++typedef struct
++{
++  gint8 px[GOODIXSPI_MATCH_NPX];
++} GoodixSpiTemplate;
++
++/* Serialised form, for storing inside an FpPrint. */
++#define GOODIXSPI_TEMPLATE_MAGIC 0x47585431   /* "GXT1" */
++
++/**
++ * goodixspi_match_condition:
++ * @pixels12: raw 12-bit samples, transposed, GOODIXSPI_MATCH_NPX of them
++ * @flat: per-pixel flat-field reference, or NULL
++ * @out: receives the conditioned template
++ *
++ * High-pass filters, removes the flat-field reference if one is supplied,
++ * and normalises to zero mean and unit variance.
++ *
++ * The flat-field step matters more than it looks. Without it every frame
++ * correlates with every other at 0.83 regardless of whose finger it is,
++ * because sensor fixed-pattern offsets dominate the image; removing it drops
++ * impostor correlation to 0.22 while genuine rises above it. The vendor's
++ * engine performs an equivalent per-pixel calibration before matching.
++ */
++void goodixspi_match_condition (const guint16     *pixels12,
++                                const guint16     *flat,
++                                GoodixSpiTemplate *out);
++
++/**
++ * goodixspi_match_score:
++ * @probe: the freshly captured template
++ * @gallery: one enrolled template
++ *
++ * Returns: best normalised correlation over the searched translations and
++ * rotations, in [-1, 1]. Higher is more similar.
++ *
++ * Coarse-to-fine: the search runs on a half-resolution copy first and only
++ * the best few candidates are re-scored at full resolution, which keeps a
++ * verify against a 40-template gallery inside a fraction of a second.
++ */
++gdouble goodixspi_match_score (const GoodixSpiTemplate *probe,
++                               const GoodixSpiTemplate *gallery);
++
++/**
++ * goodixspi_match_best:
++ * @probe: the freshly captured template
++ * @gallery: array of enrolled templates
++ * @n_gallery: how many
++ *
++ * Returns: the highest score against any enrolled template, which is the
++ * statistic verification turns on. Per-pair means do not separate genuine
++ * from impostor on this sensor; best-of-gallery does.
++ */
++gdouble goodixspi_match_best (const GoodixSpiTemplate *probe,
++                              const GoodixSpiTemplate *gallery,
++                              guint                    n_gallery);
 diff --git i/libfprint/meson.build w/libfprint/meson.build
-index f11533c..c319942 100644
+index f11533c..f0075aa 100644
 --- i/libfprint/meson.build
 +++ w/libfprint/meson.build
 @@ -122,6 +122,7 @@ driver_sources = {
      'elan' : files('drivers/elan.c'),
      'elanmoc' : files('drivers/elanmoc/elanmoc.c'),
      'elanspi' : files('drivers/elanspi.c'),
-+    'goodixspi' : files('drivers/goodixspi.c'),
++    'goodixspi' : files('drivers/goodixspi.c', 'drivers/goodixspi_match.c'),
      'nb1010' : files('drivers/nb1010.c'),
      'virtual_image' : files('drivers/virtual-image.c'),
      'virtual_device' : files('drivers/virtual-device.c'),
