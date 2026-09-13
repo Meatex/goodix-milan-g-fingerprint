@@ -1,9 +1,9 @@
 diff --git i/libfprint/drivers/goodixspi.c w/libfprint/drivers/goodixspi.c
 new file mode 100644
-index 0000000..37cb268
+index 0000000..e5fc7fe
 --- /dev/null
 +++ w/libfprint/drivers/goodixspi.c
-@@ -0,0 +1,1708 @@
+@@ -0,0 +1,1715 @@
 +/*
 + * Goodix Milan-G SPI driver for libfprint
 + *
@@ -1711,6 +1711,13 @@ index 0000000..37cb268
 +  dev_class->enroll = goodixspi_dev_enroll;
 +  dev_class->verify = goodixspi_dev_verify;
 +  dev_class->cancel = goodixspi_dev_cancel;
++
++  /* Must come AFTER the vfuncs above: it derives the feature flags by
++   * inspecting which of them are set. FpImageDevice did this for us; a plain
++   * FpDevice that leaves features empty aborts the entire daemon at startup
++   * on fp_device_constructed()'s assertion cls->features != NONE - not just
++   * for this device, for every device fprintd enumerates. */
++  fpi_device_class_auto_initialize_features (dev_class);
 +}
 diff --git i/libfprint/drivers/goodixspi.h w/libfprint/drivers/goodixspi.h
 new file mode 100644
