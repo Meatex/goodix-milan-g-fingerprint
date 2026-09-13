@@ -1784,10 +1784,10 @@ index 0000000..a42f75b
 +}
 diff --git i/libfprint/drivers/goodixspi.h w/libfprint/drivers/goodixspi.h
 new file mode 100644
-index 0000000..507e4e7
+index 0000000..98766e0
 --- /dev/null
 +++ w/libfprint/drivers/goodixspi.h
-@@ -0,0 +1,257 @@
+@@ -0,0 +1,272 @@
 +/*
 + * Goodix Milan-G SPI driver for libfprint
 + *
@@ -1948,9 +1948,24 @@ index 0000000..507e4e7
 +
 +/* Enrolment gallery size and the accept threshold; see the note in
 + * fpi_device_goodixspi_class_init and goodixspi_match.h for the measurements
-+ * behind both numbers. The threshold sits 0.06 above the highest impostor
-+ * score observed over 320 cross-finger comparisons, which costs about seven
-+ * percent of accepts and buys margin against fingers we have not seen. */
++ * behind both numbers.
++ *
++ * Impostor evidence behind the 0.50 threshold, measured over 704 cross-finger
++ * comparisons with zero false accepts:
++ *
++ *   another person's index finger   max 0.374
++ *   the enrolled user's OWN other fingers  max 0.438
++ *
++ * A second person scores LOWER than the user's own other fingers, which is
++ * the expected ordering and the reason self-impostor testing alone is not
++ * reassuring: it is the harder case, not the easier one. The threshold sits
++ * 0.062 above the worst impostor seen and 0.126 above the stranger.
++ *
++ * Zero accepts in 704 comparisons bounds the false-accept rate to roughly
++ * under 0.4% by the rule of three. That is a ceiling from a sample, not a
++ * measured rate: a claim of 0.01% would need on the order of 30,000
++ * comparisons across many people. Treat this as convenience authentication
++ * with a password always behind it. */
 +#define GOODIXSPI_ENROLL_STAGES 32
 +
 +/* Hard ceiling on a lift phase. The poll count alone was not enough: a finger
