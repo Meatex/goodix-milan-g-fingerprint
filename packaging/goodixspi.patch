@@ -1,9 +1,9 @@
 diff --git i/libfprint/drivers/goodixspi.c w/libfprint/drivers/goodixspi.c
 new file mode 100644
-index 0000000..83756f1
+index 0000000..5da0c09
 --- /dev/null
 +++ w/libfprint/drivers/goodixspi.c
-@@ -0,0 +1,1525 @@
+@@ -0,0 +1,1780 @@
 +/*
 + * Goodix Milan-G SPI driver for libfprint
 + *
@@ -45,6 +45,7 @@ index 0000000..83756f1
 +
 +#include "drivers_api.h"
 +#include "goodixspi.h"
++#include "goodixspi_match.h"
 +
 +#include <errno.h>
 +#include <fcntl.h>
@@ -57,7 +58,7 @@ index 0000000..83756f1
 +
 +struct _FpiDeviceGoodixSpi
 +{
-+  FpImageDevice parent;
++  FpDevice parent;
 +
 +  /* fds owned for the lifetime of img_open()/img_close() */
 +  int spi_fd;
@@ -118,6 +119,27 @@ index 0000000..83756f1
 +  /* Finger-off must be reported after the capture ssm is torn down, never
 +   * from inside a state handler; see goodixspi_capture_complete. */
 +  gboolean report_finger_off;
++
++  /* The conditioned template from the most recent captured frame, and
++   * whether this capture cycle actually produced one. */
++  GoodixSpiTemplate last_template;
++  gboolean have_template;
++
++  /* The finger frame, held until the flat-field reference for this cycle is
++   * known - conditioning needs both. */
++  guint16 *finger12;
++
++  /* Per-pixel flat-field reference, accumulated from the clear-platen frames
++   * the lift detector already captures. Correlation without it is worthless:
++   * sensor fixed-pattern offsets dominate, every frame correlates with every
++   * other at ~0.83, and an impostor scores as well as the real finger. */
++  guint32 *flat_acc;
++  guint    flat_n;
++  guint16 *flat;
++  gboolean finger12_valid;
++
++  /* Templates accumulated during an enrolment, one per stage. */
++  GArray *enrol_templates;
 +  /* Why the current capture is running: submit it, learn the clear-platen
 +   * reference, or test whether the finger has gone. */
 +  gint     capture_purpose;
@@ -132,8 +154,8 @@ index 0000000..83756f1
 +  guint16 *pixels12;   /* GOODIXSPI_WIRE_LINES * GOODIXSPI_PIXELS_PER_LINE, transposed */
 +};
 +
-+G_DECLARE_FINAL_TYPE (FpiDeviceGoodixSpi, fpi_device_goodixspi, FPI, DEVICE_GOODIXSPI, FpImageDevice);
-+G_DEFINE_TYPE (FpiDeviceGoodixSpi, fpi_device_goodixspi, FP_TYPE_IMAGE_DEVICE);
++G_DECLARE_FINAL_TYPE (FpiDeviceGoodixSpi, fpi_device_goodixspi, FPI, DEVICE_GOODIXSPI, FpDevice);
++G_DEFINE_TYPE (FpiDeviceGoodixSpi, fpi_device_goodixspi, FP_TYPE_DEVICE);
 +
 +static inline guint16
 +goodixspi_be16 (const guint8 *buf)
@@ -999,7 +1021,7 @@ index 0000000..83756f1
 +        {
 +          fp_info ("finger down (0x0126 = 0x%04x)", self->fdt_status);
 +          self->stale_events = 0;
-+          fpi_image_device_report_finger_status (FP_IMAGE_DEVICE (self), TRUE);
++          fp_dbg ("finger down");
 +          /* Explicit: the recovery states sit immediately after this one, so
 +           * falling through with next_state would land in recovery. */
 +          fpi_ssm_jump_to_state (ssm, GX_CAP_ARM_TABLE);
@@ -1121,7 +1143,6 @@ index 0000000..83756f1
 +
 +    case GX_CAP_PROCESS:
 +      {
-+        g_autoptr(FpImage) img = NULL;
 +        const gchar *dump_path;
 +
 +        /* Debug escape hatch: dump the raw wire frame before decoding (even
@@ -1150,21 +1171,12 @@ index 0000000..83756f1
 +
 +        goodixspi_unpack_frame (self->frame_raw, self->pixels12);
 +
-+        /* Straight 12-to-8 bit reduction at the sensor's own geometry.
-+         *
-+         * An earlier version high-pass filtered this and resampled it to
-+         * 264x264, because that lifted NBIS from 3 minutiae to ~70 and made
-+         * verification appear to work. Measuring it properly against three
-+         * fingers showed what it was really doing: genuine pairs averaged
-+         * 10.8 and IMPOSTOR pairs averaged 12.2, with nine false accepts.
-+         * Stretching a 54-sample axis by 4.9x invents ridge detail, and the
-+         * minutiae it invents belong to the interpolator, not the finger, so
-+         * they are similar for everybody. It has been removed rather than
-+         * tuned: no threshold separates those distributions. */
-+        img = fp_image_new (GOODIXSPI_IMG_WIDTH, GOODIXSPI_IMG_HEIGHT);
-+        for (guint i = 0; i < GOODIXSPI_IMG_WIDTH * GOODIXSPI_IMG_HEIGHT; i++)
-+          img->data[i] = (guint8) (self->pixels12[i] >> 4);
-+
++        /* No FpImage is produced at all. Minutiae matching was measured to
++         * be unusable on this sensor: a genuine reference print reduced to
++         * this 176x54 window yields 3 minutiae, the same as ours, where
++         * bozorth3 needs about 20. The frame goes to the correlation matcher
++         * in goodixspi_match.c instead; see the note at the top of its
++         * header for the measurements. */
 +        {
 +          guint16 spread = goodixspi_frame_spread (self->pixels12);
 +
@@ -1195,6 +1207,34 @@ index 0000000..83756f1
 +                  fp_info ("finger off (spread %u, floor %u, peak %u, %d polls)",
 +                           spread, self->spread_floor, self->spread_peak,
 +                           self->lift_polls);
++
++                  /* This frame is an empty platen by definition, so it is a
++                   * free flat-field sample. Accumulate it: the fixed pattern
++                   * is static, so the reference keeps improving across the
++                   * stages of an enrolment. Only frames that actually reached
++                   * the floor are used - a poll that merely timed out still
++                   * has a finger on it. */
++                  if (spread <= near_floor)
++                    {
++                      for (guint i = 0; i < GOODIXSPI_RAW_WIDTH * GOODIXSPI_RAW_HEIGHT; i++)
++                        self->flat_acc[i] += self->pixels12[i];
++                      self->flat_n++;
++                      for (guint i = 0; i < GOODIXSPI_RAW_WIDTH * GOODIXSPI_RAW_HEIGHT; i++)
++                        self->flat[i] = (guint16) (self->flat_acc[i] / self->flat_n);
++                    }
++
++                  if (self->finger12_valid)
++                    {
++                      goodixspi_match_condition (self->finger12,
++                                                 self->flat_n ? self->flat : NULL,
++                                                 &self->last_template);
++                      self->have_template = TRUE;
++                      self->finger12_valid = FALSE;
++                      if (self->flat_n == 0)
++                        fp_warn ("no clear-platen reference yet; this sample is "
++                                 "uncorrected and will match poorly");
++                    }
++
 +                  fpi_ssm_jump_to_state (ssm, GX_CAP_FDT_DONE);
 +                  return;
 +                }
@@ -1206,10 +1246,11 @@ index 0000000..83756f1
 +
 +          fp_info ("captured frame: spread %u (floor %u)", spread, self->spread_floor);
 +
-+          /* Raw capacitive samples are bright under a ridge; set the standard
-+           * flag so libfprint normalizes to dark-ridge-on-light convention. */
-+          img->flags |= FPI_IMAGE_COLORS_INVERTED;
-+          fpi_image_device_image_captured (FP_IMAGE_DEVICE (self), g_steal_pointer (&img));
++          /* Keep the samples; conditioning waits for the flat-field
++           * reference, which the lift polls below are about to supply. */
++          memcpy (self->finger12, self->pixels12,
++                  GOODIXSPI_RAW_WIDTH * GOODIXSPI_RAW_HEIGHT * sizeof (guint16));
++          self->finger12_valid = TRUE;
 +
 +          /* Now poll frames until the finger actually leaves. */
 +          self->capture_purpose = GOODIXSPI_CAPTURE_LIFTCHECK;
@@ -1245,52 +1286,23 @@ index 0000000..83756f1
 +    }
 +}
 +
-+static void
-+goodixspi_capture_complete (FpiSsm *ssm, FpDevice *dev, GError *error)
++/* ---- hardware open/close, independent of any libfprint action ---- */
++
++static gboolean
++goodixspi_open_hardware (FpiDeviceGoodixSpi *self, GError **error)
 +{
-+  FpiDeviceGoodixSpi *self = FPI_DEVICE_GOODIXSPI (dev);
-+
-+  self->capture_ssm = NULL;
-+
-+  /* Reporting finger-off drives libfprint straight back to AWAIT_FINGER_ON,
-+   * which re-enters change_state. Doing that from inside the ssm handler
-+   * started a second capture ssm while this one was still live and tripped an
-+   * assertion inside fp-image-device. Report it here, once the ssm is torn
-+   * down and capture_ssm is already NULL. */
-+  if (self->report_finger_off)
-+    {
-+      self->report_finger_off = FALSE;
-+      fpi_image_device_report_finger_status (FP_IMAGE_DEVICE (dev), FALSE);
-+    }
-+
-+  if (self->deactivating)
-+    {
-+      self->deactivating = FALSE;
-+      g_clear_error (&error);
-+      fpi_image_device_deactivate_complete (FP_IMAGE_DEVICE (dev), NULL);
-+      return;
-+    }
-+
-+  if (error)
-+    fpi_image_device_session_error (FP_IMAGE_DEVICE (dev), error);
-+}
-+
-+/* ---- FpImageDeviceClass vfuncs ---- */
-+
-+static void
-+goodixspi_open (FpImageDevice *dev)
-+{
-+  FpiDeviceGoodixSpi *self = FPI_DEVICE_GOODIXSPI (dev);
-+  GError *error = NULL;
 +  int spi_fd = -1, chip_fd = -1, reset_fd = -1, irq_fd = -1;
 +  guint8 mode = SPI_MODE_0;
 +  guint8 bits = GOODIXSPI_SPI_BITS_PER_WORD;
 +  guint32 speed = GOODIXSPI_SPI_SPEED_HZ;
 +
-+  spi_fd = open ((char *) fpi_device_get_udev_data (FP_DEVICE (dev), FPI_DEVICE_UDEV_SUBTYPE_SPIDEV), O_RDWR);
++  spi_fd = open ((char *) fpi_device_get_udev_data (FP_DEVICE (self),
++                                                    FPI_DEVICE_UDEV_SUBTYPE_SPIDEV),
++                 O_RDWR);
 +  if (spi_fd < 0)
 +    {
-+      g_set_error (&error, G_IO_ERROR, g_io_error_from_errno (errno), "unable to open spidev");
++      g_set_error (error, G_IO_ERROR, g_io_error_from_errno (errno),
++                   "unable to open spidev");
 +      goto fail;
 +    }
 +
@@ -1298,21 +1310,22 @@ index 0000000..83756f1
 +      ioctl (spi_fd, SPI_IOC_WR_BITS_PER_WORD, &bits) < 0 ||
 +      ioctl (spi_fd, SPI_IOC_WR_MAX_SPEED_HZ, &speed) < 0)
 +    {
-+      g_set_error (&error, G_IO_ERROR, g_io_error_from_errno (errno),
-+                  "unable to configure spidev mode/speed");
++      g_set_error (error, G_IO_ERROR, g_io_error_from_errno (errno),
++                   "unable to configure spidev mode/speed");
 +      goto fail;
 +    }
 +
 +  chip_fd = open (GOODIXSPI_GPIO_CHIP, O_RDWR);
 +  if (chip_fd < 0)
 +    {
-+      g_set_error (&error, G_IO_ERROR, g_io_error_from_errno (errno), "unable to open gpiochip");
++      g_set_error (error, G_IO_ERROR, g_io_error_from_errno (errno),
++                   "unable to open gpiochip");
 +      goto fail;
 +    }
 +
 +  reset_fd = goodixspi_gpio_request_line (chip_fd, GOODIXSPI_RESET_LINE,
 +                                          GPIO_V2_LINE_FLAG_OUTPUT,
-+                                          "goodixspi-rst", 0, &error);
++                                          "goodixspi-rst", 0, error);
 +  if (reset_fd < 0)
 +    goto fail;
 +
@@ -1320,7 +1333,7 @@ index 0000000..83756f1
 +                                        GPIO_V2_LINE_FLAG_INPUT |
 +                                        GPIO_V2_LINE_FLAG_EDGE_RISING |
 +                                        GPIO_V2_LINE_FLAG_EDGE_FALLING,
-+                                        "goodixspi-irq", 0, &error);
++                                        "goodixspi-irq", 0, error);
 +  if (irq_fd < 0)
 +    goto fail;
 +
@@ -1328,9 +1341,7 @@ index 0000000..83756f1
 +  self->gpio_chip_fd = chip_fd;
 +  self->reset_fd = reset_fd;
 +  self->irq_fd = irq_fd;
-+
-+  fpi_image_device_open_complete (dev, NULL);
-+  return;
++  return TRUE;
 +
 +fail:
 +  if (irq_fd >= 0)
@@ -1341,14 +1352,12 @@ index 0000000..83756f1
 +    close (chip_fd);
 +  if (spi_fd >= 0)
 +    close (spi_fd);
-+  fpi_image_device_open_complete (dev, error);
++  return FALSE;
 +}
 +
 +static void
-+goodixspi_close (FpImageDevice *dev)
++goodixspi_close_hardware (FpiDeviceGoodixSpi *self)
 +{
-+  FpiDeviceGoodixSpi *self = FPI_DEVICE_GOODIXSPI (dev);
-+
 +  if (self->irq_source_id)
 +    {
 +      g_source_remove (self->irq_source_id);
@@ -1380,36 +1389,307 @@ index 0000000..83756f1
 +      close (self->spi_fd);
 +      self->spi_fd = -1;
 +    }
-+
-+  fpi_image_device_close_complete (dev, NULL);
 +}
 +
-+static void
-+goodixspi_activate (FpImageDevice *dev)
++/* ---- capture cycle driving ---- */
++
++static void goodixspi_start_capture (FpiDeviceGoodixSpi *self);
++
++/* Stored print layout: the templates, plus the flat-field reference they were
++ * conditioned against.
++ *
++ * The reference has to travel with the print. It is learned from clear-platen
++ * frames during enrolment and lost when the device closes, so without it the
++ * first verify after a reboot would correct against nothing - and an
++ * uncorrected frame does not merely score lower, it scores ~0.8 against
++ * everything, including other people's fingers. */
++static GVariant *
++goodixspi_print_to_variant (GArray *templates, const guint16 *flat, guint flat_n)
 +{
-+  /* No one-time bring-up beyond what each capture already does itself
-+   * (device_enable + wake are re-run for every frame, matching
-+   * Milan_ReadImage 0x18000bba0 which calls wake() per capture rather than
-+   * once at session start). */
-+  fpi_image_device_activate_complete (dev, NULL);
++  GVariantBuilder builder;
++  GVariant *flat_blob;
++
++  g_variant_builder_init (&builder, G_VARIANT_TYPE ("a(uay)"));
++  for (guint i = 0; i < templates->len; i++)
++    {
++      GoodixSpiTemplate *t = &g_array_index (templates, GoodixSpiTemplate, i);
++      GVariant *blob = g_variant_new_fixed_array (G_VARIANT_TYPE_BYTE, t->px,
++                                                  GOODIXSPI_MATCH_NPX,
++                                                  sizeof (gint8));
++
++      g_variant_builder_add (&builder, "(u@ay)", GOODIXSPI_TEMPLATE_MAGIC, blob);
++    }
++
++  flat_blob = g_variant_new_fixed_array (G_VARIANT_TYPE_UINT16,
++                                         flat_n ? flat : NULL,
++                                         flat_n ? GOODIXSPI_MATCH_NPX : 0,
++                                         sizeof (guint16));
++
++  return g_variant_new ("(a(uay)@aq)", &builder, flat_blob);
++}
++
++static GArray *
++goodixspi_templates_from_print (FpPrint *print, guint16 *flat_out, guint *flat_n_out)
++{
++  g_autoptr(GVariant) data = NULL;
++  g_autoptr(GVariantIter) iter = NULL;
++  g_autoptr(GVariant) flat_blob = NULL;
++  GArray *out;
++  guint32 magic;
++  GVariant *blob;
++
++  g_object_get (print, "fpi-data", &data, NULL);
++  if (data == NULL || !g_variant_is_of_type (data, G_VARIANT_TYPE ("(a(uay)aq)")))
++    return NULL;
++
++  out = g_array_new (FALSE, FALSE, sizeof (GoodixSpiTemplate));
++  g_variant_get (data, "(a(uay)@aq)", &iter, &flat_blob);
++
++  if (flat_out && flat_n_out)
++    {
++      gsize len = 0;
++      const guint16 *px = g_variant_get_fixed_array (flat_blob, &len,
++                                                     sizeof (guint16));
++
++      *flat_n_out = 0;
++      if (len == GOODIXSPI_MATCH_NPX)
++        {
++          memcpy (flat_out, px, GOODIXSPI_MATCH_NPX * sizeof (guint16));
++          *flat_n_out = 1;
++        }
++    }
++
++  while (g_variant_iter_next (iter, "(u@ay)", &magic, &blob))
++    {
++      gsize len = 0;
++      const gint8 *px = g_variant_get_fixed_array (blob, &len, sizeof (gint8));
++      GoodixSpiTemplate t;
++
++      if (magic == GOODIXSPI_TEMPLATE_MAGIC && len == GOODIXSPI_MATCH_NPX)
++        {
++          memcpy (t.px, px, GOODIXSPI_MATCH_NPX);
++          g_array_append_val (out, t);
++        }
++      g_variant_unref (blob);
++    }
++
++  if (out->len == 0)
++    g_clear_pointer (&out, g_array_unref);
++  return out;
 +}
 +
 +static void
-+goodixspi_deactivate (FpImageDevice *dev)
++goodixspi_enroll_stage_done (FpiDeviceGoodixSpi *self)
++{
++  FpDevice *dev = FP_DEVICE (self);
++
++  g_array_append_val (self->enrol_templates, self->last_template);
++  self->have_template = FALSE;
++
++  fpi_device_enroll_progress (dev, self->enrol_templates->len, NULL, NULL);
++
++  if (self->enrol_templates->len < (guint) GOODIXSPI_ENROLL_STAGES)
++    {
++      goodixspi_start_capture (self);
++      return;
++    }
++
++  {
++    FpPrint *print = NULL;
++
++    fpi_device_get_enroll_data (dev, &print);
++    fpi_print_set_type (print, FPI_PRINT_RAW);
++    fpi_print_set_device_stored (print, FALSE);
++    g_object_set (print, "fpi-data",
++                  goodixspi_print_to_variant (self->enrol_templates,
++                                              self->flat, self->flat_n), NULL);
++    g_clear_pointer (&self->enrol_templates, g_array_unref);
++    fpi_device_enroll_complete (dev, g_object_ref (print), NULL);
++  }
++}
++
++static void
++goodixspi_verify_done (FpiDeviceGoodixSpi *self)
++{
++  FpDevice *dev = FP_DEVICE (self);
++  FpPrint *template = NULL;
++  g_autoptr(GArray) gallery = NULL;
++  gdouble score;
++
++  self->have_template = FALSE;
++  fpi_device_get_verify_data (dev, &template);
++  gallery = goodixspi_templates_from_print (template, NULL, NULL);
++
++  if (gallery == NULL)
++    {
++      fpi_device_verify_complete (dev,
++                                  fpi_device_error_new_msg (FP_DEVICE_ERROR_DATA_INVALID,
++                                                            "stored print holds no usable templates"));
++      return;
++    }
++
++  score = goodixspi_match_best (&self->last_template,
++                                (GoodixSpiTemplate *) gallery->data,
++                                gallery->len);
++
++  fp_info ("verify: best score %.3f against %u templates (threshold %.3f)",
++           score, gallery->len, GOODIXSPI_MATCH_THRESHOLD);
++
++  fpi_device_verify_report (dev,
++                            score >= GOODIXSPI_MATCH_THRESHOLD ?
++                            FPI_MATCH_SUCCESS : FPI_MATCH_FAIL,
++                            NULL, NULL);
++  fpi_device_verify_complete (dev, NULL);
++}
++
++static void
++goodixspi_capture_complete (FpiSsm *ssm, FpDevice *dev, GError *error)
++{
++  FpiDeviceGoodixSpi *self = FPI_DEVICE_GOODIXSPI (dev);
++  FpiDeviceAction action = fpi_device_get_current_action (dev);
++
++  self->capture_ssm = NULL;
++
++  if (self->deactivating)
++    {
++      self->deactivating = FALSE;
++      g_clear_error (&error);
++      return;
++    }
++
++  if (error)
++    {
++      g_clear_pointer (&self->enrol_templates, g_array_unref);
++      if (action == FPI_DEVICE_ACTION_ENROLL)
++        fpi_device_enroll_complete (dev, NULL, error);
++      else if (action == FPI_DEVICE_ACTION_VERIFY)
++        fpi_device_verify_complete (dev, error);
++      else
++        g_error_free (error);
++      return;
++    }
++
++  if (!self->have_template)
++    {
++      /* The cycle ended without a usable frame - a cancelled wait, say. */
++      error = fpi_device_error_new_msg (FP_DEVICE_ERROR_GENERAL,
++                                        "capture produced no frame");
++      if (action == FPI_DEVICE_ACTION_ENROLL)
++        fpi_device_enroll_complete (dev, NULL, error);
++      else if (action == FPI_DEVICE_ACTION_VERIFY)
++        fpi_device_verify_complete (dev, error);
++      else
++        g_error_free (error);
++      return;
++    }
++
++  if (action == FPI_DEVICE_ACTION_ENROLL)
++    goodixspi_enroll_stage_done (self);
++  else if (action == FPI_DEVICE_ACTION_VERIFY)
++    goodixspi_verify_done (self);
++}
++
++static void
++goodixspi_start_capture (FpiDeviceGoodixSpi *self)
++{
++  FpDevice *dev = FP_DEVICE (self);
++
++  g_assert (self->capture_ssm == NULL);
++
++  self->chipid_attempts = 0;
++  self->wake_attempts = 0;
++  self->stale_events = 0;
++  self->lift_before_down = FALSE;
++  self->spread_peak = 0;
++  self->have_template = FALSE;
++  self->cal_pending = !self->fdt_calibrated;
++  self->capture_purpose = GOODIXSPI_CAPTURE_ENROL;
++  self->cal_return_state = GX_CAP_FDT_DOWN_TABLE;
++  self->fdt_base_passes = 0;
++
++  self->capture_ssm = fpi_ssm_new (dev, goodixspi_capture_handler, GX_CAP_NSTATES);
++  fpi_ssm_start (self->capture_ssm, goodixspi_capture_complete);
++}
++
++/* ---- FpDeviceClass vfuncs ---- */
++
++static void
++goodixspi_dev_open (FpDevice *dev)
++{
++  FpiDeviceGoodixSpi *self = FPI_DEVICE_GOODIXSPI (dev);
++  GError *error = NULL;
++
++  if (!goodixspi_open_hardware (self, &error))
++    {
++      fpi_device_open_complete (dev, error);
++      return;
++    }
++  fpi_device_open_complete (dev, NULL);
++}
++
++static void
++goodixspi_dev_close (FpDevice *dev)
++{
++  FpiDeviceGoodixSpi *self = FPI_DEVICE_GOODIXSPI (dev);
++
++  goodixspi_close_hardware (self);
++  fpi_device_close_complete (dev, NULL);
++}
++
++static void
++goodixspi_dev_enroll (FpDevice *dev)
++{
++  FpiDeviceGoodixSpi *self = FPI_DEVICE_GOODIXSPI (dev);
++
++  g_clear_pointer (&self->enrol_templates, g_array_unref);
++  self->enrol_templates = g_array_new (FALSE, FALSE, sizeof (GoodixSpiTemplate));
++  goodixspi_start_capture (self);
++}
++
++static void
++goodixspi_dev_verify (FpDevice *dev)
++{
++  FpiDeviceGoodixSpi *self = FPI_DEVICE_GOODIXSPI (dev);
++
++  /* Seed the flat-field reference from the stored print when this session has
++   * not learned one yet, so the first press after a reboot is corrected the
++   * same way enrolment was. */
++  if (self->flat_n == 0)
++    {
++      FpPrint *template = NULL;
++      guint n = 0;
++
++      fpi_device_get_verify_data (dev, &template);
++      if (template)
++        {
++          g_autoptr(GArray) probe = goodixspi_templates_from_print (template,
++                                                                    self->flat, &n);
++
++          if (probe && n)
++            {
++              for (guint i = 0; i < GOODIXSPI_MATCH_NPX; i++)
++                self->flat_acc[i] = self->flat[i];
++              self->flat_n = 1;
++              fp_dbg ("seeded flat-field reference from the stored print");
++            }
++        }
++    }
++
++  goodixspi_start_capture (self);
++}
++
++static void
++goodixspi_dev_cancel (FpDevice *dev)
 +{
 +  FpiDeviceGoodixSpi *self = FPI_DEVICE_GOODIXSPI (dev);
 +
 +  if (self->capture_ssm == NULL)
-+    {
-+      fpi_image_device_deactivate_complete (dev, NULL);
-+      return;
-+    }
++    return;
 +
 +  self->deactivating = TRUE;
 +
-+  /* If we are parked waiting for the GPIO edge, no further SPI transfer will
-+   * ever run the ssm handler again on its own; force it now instead of
-+   * waiting out the remainder of the 2s budget. */
++  /* Parked on a GPIO edge, no further SPI transfer will run the handler on
++   * its own; force it rather than waiting out the remaining budget. */
 +  if (self->irq_source_id || self->irq_timeout_id)
 +    {
 +      if (self->irq_source_id)
@@ -1426,47 +1706,8 @@ index 0000000..83756f1
 +    }
 +}
 +
-+static void
-+goodixspi_change_state (FpImageDevice *dev, FpiImageDeviceState state)
-+{
-+  FpiDeviceGoodixSpi *self = FPI_DEVICE_GOODIXSPI (dev);
 +
-+  if (state == FPI_IMAGE_DEVICE_STATE_AWAIT_FINGER_ON)
-+    {
-+      /* Never run two capture ssms at once. libfprint re-enters this callback
-+       * from inside a finger-status report, and starting a second ssm there
-+       * aborts inside fp-image-device. */
-+      if (self->capture_ssm)
-+        {
-+          fp_warn ("AWAIT_FINGER_ON while a capture is already running; ignoring");
-+          return;
-+        }
-+
-+      g_assert (self->capture_ssm == NULL);
-+
-+      self->chipid_attempts = 0;
-+      self->wake_attempts = 0;
-+      self->stale_events = 0;
-+      self->lift_before_down = FALSE;
-+      self->spread_peak = 0;
-+      /* Each capture run starts by measuring the clear-platen baseline, then
-+       * continues into the finger-down arm. fdt_calibrated is not reused as
-+       * the gate: the up phase re-runs this same block with cal_target_up. */
-+      self->cal_pending = !self->fdt_calibrated;
-+      /* Do NOT take a reference frame here. A capture leaves the sensor in a
-+       * state where the next finger-down arm is refused (that is where the
-+       * 0x0080 storms came from), so capturing at activation stopped presses
-+       * being detected at all. The lift threshold is instead derived from the
-+       * enrolment frame itself, which is by definition a finger-present
-+       * sample - no clear-platen reference is needed. */
-+      self->capture_purpose = GOODIXSPI_CAPTURE_ENROL;
-+      self->cal_return_state = GX_CAP_FDT_DOWN_TABLE;
-+      self->fdt_base_passes = 0;
-+
-+      self->capture_ssm = fpi_ssm_new (FP_DEVICE (dev), goodixspi_capture_handler, GX_CAP_NSTATES);
-+      fpi_ssm_start (self->capture_ssm, goodixspi_capture_complete);
-+    }
-+}
++/* ---- GObject / class plumbing ---- */
 +
 +static void
 +fpi_device_goodixspi_init (FpiDeviceGoodixSpi *self)
@@ -1479,6 +1720,12 @@ index 0000000..83756f1
 +  self->frame_raw = g_malloc0 (GOODIXSPI_FRAME_LEN);
 +  self->pixels12 = g_malloc0 (GOODIXSPI_WIRE_LINES * GOODIXSPI_PIXELS_PER_LINE *
 +                              sizeof (guint16));
++  self->finger12 = g_malloc0 (GOODIXSPI_WIRE_LINES * GOODIXSPI_PIXELS_PER_LINE *
++                              sizeof (guint16));
++  self->flat_acc = g_malloc0 (GOODIXSPI_WIRE_LINES * GOODIXSPI_PIXELS_PER_LINE *
++                              sizeof (guint32));
++  self->flat = g_malloc0 (GOODIXSPI_WIRE_LINES * GOODIXSPI_PIXELS_PER_LINE *
++                          sizeof (guint16));
 +
 +  /* Starts high so the first frame establishes the floor. */
 +  self->spread_floor = G_MAXUINT16;
@@ -1491,6 +1738,10 @@ index 0000000..83756f1
 +
 +  g_clear_pointer (&self->frame_raw, g_free);
 +  g_clear_pointer (&self->pixels12, g_free);
++  g_clear_pointer (&self->finger12, g_free);
++  g_clear_pointer (&self->flat_acc, g_free);
++  g_clear_pointer (&self->flat, g_free);
++  g_clear_pointer (&self->enrol_templates, g_array_unref);
 +
 +  G_OBJECT_CLASS (fpi_device_goodixspi_parent_class)->finalize (object);
 +}
@@ -1498,43 +1749,47 @@ index 0000000..83756f1
 +static void
 +fpi_device_goodixspi_class_init (FpiDeviceGoodixSpiClass *klass)
 +{
++  GObjectClass *object_class = G_OBJECT_CLASS (klass);
 +  FpDeviceClass *dev_class = FP_DEVICE_CLASS (klass);
-+  FpImageDeviceClass *img_class = FP_IMAGE_DEVICE_CLASS (klass);
++
++  object_class->finalize = fpi_device_goodixspi_finalize;
 +
 +  dev_class->id = "goodixspi";
 +  dev_class->full_name = "Goodix Milan-G SPI Fingerprint Sensor";
 +  dev_class->type = FP_DEVICE_TYPE_UDEV;
 +  dev_class->id_table = goodixspi_id_table;
 +  dev_class->scan_type = FP_SCAN_TYPE_PRESS;
-+  /* The FpImageDevice default is 5 (IMG_ENROLL_STAGES). That suits a sensor
-+   * like nb1010's 256x180 = 46080 px, but this platen is 176x54 = 9504 px,
-+   * roughly a fifth of the area, so each press covers much less of the
-+   * finger and a 5-stage enrolment templates too little of it. elanspi hits
-+   * the same problem at a similar size and raises its count to 7 with the
-+   * note that the sensors "are very hit or miss". Go further here: 10 keeps
-+   * enrolment comparable to the vendor Windows driver, which also asks for
-+   * roughly this many presses on this hardware, and costs only enrolment
-+   * time. */
-+  dev_class->nr_enroll_stages = 10;
 +
-+  img_class->img_width = GOODIXSPI_IMG_WIDTH;
-+  img_class->img_height = GOODIXSPI_IMG_HEIGHT;
-+  img_class->bz3_threshold = 24;
++  /* This is not a preference, it is what the measurements require.
++   *
++   * One press covers a small patch of skin, and two presses of the same
++   * finger often land on different patches: within one finger, pair scores
++   * span 0.09 to 0.85. Verification therefore depends on the gallery
++   * covering wherever the finger happens to land. Accept rate at zero false
++   * accepts, measured over 40 enrolment presses and 320 cross-finger
++   * comparisons:
++   *
++   *     gallery of  5: 37%     gallery of 15: 76%
++   *     gallery of 10: 63%     gallery of 20: 90%
++   *     gallery of 12: 64%     gallery of 23: 100%
++   *
++   * Below about twenty the sensor is unreliable; the vendor's own engine
++   * accumulates up to forty. Twenty-five is the compromise: it sits on the
++   * plateau with margin, at the cost of a long enrolment. */
++  dev_class->nr_enroll_stages = GOODIXSPI_ENROLL_STAGES;
 +
-+  img_class->img_open = goodixspi_open;
-+  img_class->img_close = goodixspi_close;
-+  img_class->activate = goodixspi_activate;
-+  img_class->deactivate = goodixspi_deactivate;
-+  img_class->change_state = goodixspi_change_state;
-+
-+  G_OBJECT_CLASS (klass)->finalize = fpi_device_goodixspi_finalize;
++  dev_class->open = goodixspi_dev_open;
++  dev_class->close = goodixspi_dev_close;
++  dev_class->enroll = goodixspi_dev_enroll;
++  dev_class->verify = goodixspi_dev_verify;
++  dev_class->cancel = goodixspi_dev_cancel;
 +}
 diff --git i/libfprint/drivers/goodixspi.h w/libfprint/drivers/goodixspi.h
 new file mode 100644
-index 0000000..3955b53
+index 0000000..7b94946
 --- /dev/null
 +++ w/libfprint/drivers/goodixspi.h
-@@ -0,0 +1,242 @@
+@@ -0,0 +1,250 @@
 +/*
 + * Goodix Milan-G SPI driver for libfprint
 + *
@@ -1692,6 +1947,14 @@ index 0000000..3955b53
 + * GX_CAP_PROCESS. */
 +#define GOODIXSPI_IMG_WIDTH GOODIXSPI_RAW_WIDTH
 +#define GOODIXSPI_IMG_HEIGHT GOODIXSPI_RAW_HEIGHT
++
++/* Enrolment gallery size and the accept threshold; see the note in
++ * fpi_device_goodixspi_class_init and goodixspi_match.h for the measurements
++ * behind both numbers. The threshold sits 0.06 above the highest impostor
++ * score observed over 320 cross-finger comparisons, which costs about seven
++ * percent of accepts and buys margin against fingers we have not seen. */
++#define GOODIXSPI_ENROLL_STAGES 25
++#define GOODIXSPI_MATCH_THRESHOLD 0.50
 +
 +/* Vendor budget between the 0x0054=0x0110 fire and the frame-ready interrupt
 + * (18000bc2b: WaitForSingleObject(img_event, 2000)). */

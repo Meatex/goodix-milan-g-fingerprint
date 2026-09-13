@@ -1,0 +1,45 @@
+== correlation matching, 48 frames, flat-field corrected ==
+
+  best-of-gallery per probe frame:
+    own finger  : worst 0.212
+    other finger: best  0.438
+    zero-false-accept threshold 0.439 -> 37/48 frames verify (77%)
+
+  accept rate versus enrolment size, threshold 0.439:
+    gallery of  1:  2/46 probes verify (  4%)
+    gallery of  2:  3/44 probes verify (  7%)
+    gallery of  3: 12/42 probes verify ( 29%)
+    gallery of  4: 12/40 probes verify ( 30%)
+    gallery of  5: 14/38 probes verify ( 37%)
+    gallery of  6: 13/36 probes verify ( 36%)
+    gallery of  7: 16/34 probes verify ( 47%)
+    gallery of  8: 20/32 probes verify ( 62%)
+    gallery of  9: 20/31 probes verify ( 65%)
+    gallery of 10: 19/30 probes verify ( 63%)
+    gallery of 11: 19/29 probes verify ( 66%)
+    gallery of 12: 18/28 probes verify ( 64%)
+    gallery of 13: 17/27 probes verify ( 63%)
+    gallery of 14: 18/26 probes verify ( 69%)
+    gallery of 15: 19/25 probes verify ( 76%)
+    gallery of 16: 19/24 probes verify ( 79%)
+    gallery of 17: 18/23 probes verify ( 78%)
+    gallery of 18: 18/22 probes verify ( 82%)
+    gallery of 19: 17/21 probes verify ( 81%)
+    gallery of 20: 18/20 probes verify ( 90%)
+    gallery of 21: 18/19 probes verify ( 95%)
+    gallery of 22: 17/18 probes verify ( 94%)
+    gallery of 23: 17/17 probes verify (100%)
+    gallery of 24: 16/16 probes verify (100%)
+    gallery of 25: 15/15 probes verify (100%)
+    gallery of 26: 14/14 probes verify (100%)
+    gallery of 27: 13/13 probes verify (100%)
+    gallery of 28: 12/12 probes verify (100%)
+    gallery of 29: 11/11 probes verify (100%)
+    gallery of 30: 10/10 probes verify (100%)
+    gallery of 31:  9/ 9 probes verify (100%)
+    gallery of 32:  8/ 8 probes verify (100%)
+
+  impostor evidence: 320 cross-finger pairs, mean 0.189, max 0.438
+  zero false accepts over 320 pairs bounds FAR to roughly under 0.9%,
+  which is a ceiling, not a measurement: a usable claim needs
+  thousands of comparisons across many fingers and people.

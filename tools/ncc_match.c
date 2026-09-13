@@ -235,6 +235,62 @@ main (int argc, char **argv)
                  k, accepted, probes, 100.0 * accepted / probes);
     }
 
+  /* Threshold margin. The zero-false-accept threshold above is derived from
+   * the very impostors it is then validated against, which is circular and
+   * optimistic: the next unseen finger may score higher. Report the cost of
+   * buying margin, so the shipped threshold can sit above the observed
+   * impostor maximum rather than on it. */
+  {
+    guint k = 25;
+
+    g_print ("\n  margin: accept rate at gallery of %u versus threshold\n", k);
+    for (gdouble t = 0.40; t <= 0.70001; t += 0.025)
+      {
+        guint probes = 0, accepted = 0, fa = 0;
+
+        for (guint a = 0; a < n; a++)
+          {
+            guint seen = 0;
+            gdouble best = -2;
+            gboolean is_probe = FALSE;
+
+            for (guint b = 0; b < n; b++)
+              {
+                if (!g_str_equal (labels[a], labels[b]))
+                  continue;
+                if (b == a)
+                  {
+                    is_probe = (seen >= k);
+                    break;
+                  }
+                seen++;
+              }
+            if (!is_probe)
+              continue;
+            seen = 0;
+            for (guint b = 0; b < n && seen < k; b++)
+              {
+                if (b == a || !g_str_equal (labels[a], labels[b]))
+                  continue;
+                best = MAX (best, scores[a * n + b]);
+                seen++;
+              }
+            probes++;
+            if (best >= t)
+              accepted++;
+          }
+
+        for (guint a = 0; a < n; a++)
+          for (guint b = a + 1; b < n; b++)
+            if (!g_str_equal (labels[a], labels[b]) && scores[a * n + b] >= t)
+              fa++;
+
+        if (probes)
+          g_print ("    threshold %.3f: %3.0f%% accept, %u impostor pairs over it\n",
+                   t, 100.0 * accepted / probes, fa);
+      }
+  }
+
   /* Impostor tail: a single zero-false-accept count is a weak bound, so
    * report how much impostor evidence there actually is. */
   guint imp_pairs = 0;
