@@ -2047,10 +2047,10 @@ index 0000000..507e4e7
 +};
 diff --git i/libfprint/drivers/goodixspi_match.c w/libfprint/drivers/goodixspi_match.c
 new file mode 100644
-index 0000000..b0d6766
+index 0000000..0b6c4d3
 --- /dev/null
 +++ w/libfprint/drivers/goodixspi_match.c
-@@ -0,0 +1,401 @@
+@@ -0,0 +1,407 @@
 +/*
 + * Goodix Milan-G correlation matcher
 + * Copyright (C) 2026
@@ -2085,7 +2085,13 @@ index 0000000..b0d6766
 +#define HP_RADIUS 6
 +
 +/* Search bounds. Presses on a platen this small translate far more than they
-+ * rotate; measured genuine pairs needed up to ~20 samples of shift. */
++ * rotate; measured genuine pairs needed up to ~20 samples of shift.
++ *
++ * Do not widen these hoping to catch marginal presses. Measured at MAX_DX 40
++ * instead of 24: the worst genuine score improves (0.212 -> 0.290) but the
++ * best IMPOSTOR score improves more (0.438 -> 0.490, against a 0.50 accept
++ * threshold), and the accept rate at zero false accepts drops from 77% to
++ * 75%. A loose search finds a flattering alignment for any two images. */
 +#define MAX_DX   24
 +#define MAX_DY   12
 +#define MAX_ROT  15.0

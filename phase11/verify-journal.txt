@@ -1,21 +1,21 @@
-Requesting authorization from :1.695 to call method 'Claim' for device 'Goodix Milan-G SPI Fingerprint Sensor'
+Requesting authorization from :1.716 to call method 'Claim' for device 'Goodix Milan-G SPI Fingerprint Sensor'
 Getting authorization to perform Polkit action net.reactivated.fprint.device.setusername
 Getting authorization to perform Polkit action net.reactivated.fprint.device.verify
-Authorization granted to :1.695 to call method 'Claim' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
+Authorization granted to :1.716 to call method 'Claim' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
 user 'skinny' claiming the device: 0
 Device reported open completion (error: none)
 Completing action FPI_DEVICE_ACTION_OPEN in idle!
 Updated temperature model after 1.03 seconds, ratio 0.27 -> 0.27, active 0 -> 0, FP_TEMPERATURE_COLD -> FP_TEMPERATURE_COLD
 claimed device 0
-Requesting authorization from :1.695 to call method 'ListEnrolledFingers' for device 'Goodix Milan-G SPI Fingerprint Sensor'
+Requesting authorization from :1.716 to call method 'ListEnrolledFingers' for device 'Goodix Milan-G SPI Fingerprint Sensor'
 Getting authorization to perform Polkit action net.reactivated.fprint.device.setusername
 Getting authorization to perform Polkit action net.reactivated.fprint.device.verify
-Authorization granted to :1.695 to call method 'ListEnrolledFingers' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
+Authorization granted to :1.716 to call method 'ListEnrolledFingers' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
 file_storage_discover_prints() for user 'skinny' in '/var/lib/fprint/skinny/goodixspi/0'
 file_storage_print_data_load(): loaded '/var/lib/fprint/skinny/goodixspi/0/7' Success
-Requesting authorization from :1.695 to call method 'VerifyStart' for device 'Goodix Milan-G SPI Fingerprint Sensor'
+Requesting authorization from :1.716 to call method 'VerifyStart' for device 'Goodix Milan-G SPI Fingerprint Sensor'
 Getting authorization to perform Polkit action net.reactivated.fprint.device.verify
-Authorization granted to :1.695 to call method 'VerifyStart' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
+Authorization granted to :1.716 to call method 'VerifyStart' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
 file_storage_print_data_load(): loaded '/var/lib/fprint/skinny/goodixspi/0/7' Success
 start verification device 0 finger right-index-finger
 Updated temperature model after 0.02 seconds, ratio 0.27 -> 0.27, active 1 -> 1, FP_TEMPERATURE_COLD -> FP_TEMPERATURE_COLD
@@ -139,7 +139,7 @@ seeded flat-field reference from the stored print
 [goodixspi] GOODIXSPI_READ_NSTATES entering state 1
 [goodixspi] GOODIXSPI_READ_NSTATES completed successfully
 [goodixspi] GX_CAP_NSTATES entering state 25
-FDT clear-platen (down) thresholds: 8888 8989 a3a3 a5a5 a4a4 a8a8 a1a1 a3a3 9500 9a00 0000 0000 
+FDT clear-platen (down) thresholds: 8888 8989 a3a3 a6a6 a4a4 a8a8 a1a1 a3a3 9500 9a00 0000 0000 
 [goodixspi] GX_CAP_NSTATES entering state 26
 [goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
 [goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
@@ -273,42 +273,42 @@ finger down
 [goodixspi] GOODIXSPI_READ_NSTATES entering state 1
 [goodixspi] GOODIXSPI_READ_NSTATES completed successfully
 [goodixspi] GX_CAP_NSTATES entering state 50
-captured frame: spread 712 (floor 712)
+captured frame: spread 766 (floor 766)
 [goodixspi] GX_CAP_NSTATES entering state 52
 [goodixspi] GX_CAP_NSTATES completed successfully
-verify: best score 0.382 against 25 templates (threshold 0.500)
-Device reported verify result (result: FPI_MATCH_FAIL, print: (nil), error: none)
-report_verify_status: result verify-no-match
+verify: best score 0.774 against 32 templates (threshold 0.500)
+Device reported verify result (result: FPI_MATCH_SUCCESS, print: (nil), error: none)
+report_verify_status: result verify-match
 Device reported verify completion (error: none)
 Completing action FPI_DEVICE_ACTION_VERIFY in idle!
-Updated temperature model after 1.87 seconds, ratio 0.27 -> 0.28, active 0 -> 0, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
-verify_cb: result verify-no-match
-Requesting authorization from :1.695 to call method 'VerifyStop' for device 'Goodix Milan-G SPI Fingerprint Sensor'
-Authorization granted to :1.695 to call method 'VerifyStop' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
-Requesting authorization from :1.695 to call method 'Release' for device 'Goodix Milan-G SPI Fingerprint Sensor'
-Authorization granted to :1.695 to call method 'Release' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
+Updated temperature model after 4.03 seconds, ratio 0.27 -> 0.29, active 0 -> 0, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
+verify_cb: result verify-match
+Requesting authorization from :1.716 to call method 'VerifyStop' for device 'Goodix Milan-G SPI Fingerprint Sensor'
+Authorization granted to :1.716 to call method 'VerifyStop' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
+Requesting authorization from :1.716 to call method 'Release' for device 'Goodix Milan-G SPI Fingerprint Sensor'
+Authorization granted to :1.716 to call method 'Release' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
 Device reported close completion (error: none)
 Completing action FPI_DEVICE_ACTION_CLOSE in idle!
-Updated temperature model after 0.00 seconds, ratio 0.28 -> 0.28, active 0 -> 0, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
+Updated temperature model after 0.00 seconds, ratio 0.29 -> 0.29, active 0 -> 0, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
 released device 0
-Requesting authorization from :1.696 to call method 'Claim' for device 'Goodix Milan-G SPI Fingerprint Sensor'
+Requesting authorization from :1.717 to call method 'Claim' for device 'Goodix Milan-G SPI Fingerprint Sensor'
 Getting authorization to perform Polkit action net.reactivated.fprint.device.setusername
 Getting authorization to perform Polkit action net.reactivated.fprint.device.verify
-Authorization granted to :1.696 to call method 'Claim' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
+Authorization granted to :1.717 to call method 'Claim' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
 user 'skinny' claiming the device: 0
 Device reported open completion (error: none)
 Completing action FPI_DEVICE_ACTION_OPEN in idle!
-Updated temperature model after 2.02 seconds, ratio 0.28 -> 0.28, active 0 -> 0, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
+Updated temperature model after 2.02 seconds, ratio 0.29 -> 0.28, active 0 -> 0, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
 claimed device 0
-Requesting authorization from :1.696 to call method 'ListEnrolledFingers' for device 'Goodix Milan-G SPI Fingerprint Sensor'
+Requesting authorization from :1.717 to call method 'ListEnrolledFingers' for device 'Goodix Milan-G SPI Fingerprint Sensor'
 Getting authorization to perform Polkit action net.reactivated.fprint.device.setusername
 Getting authorization to perform Polkit action net.reactivated.fprint.device.verify
-Authorization granted to :1.696 to call method 'ListEnrolledFingers' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
+Authorization granted to :1.717 to call method 'ListEnrolledFingers' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
 file_storage_discover_prints() for user 'skinny' in '/var/lib/fprint/skinny/goodixspi/0'
 file_storage_print_data_load(): loaded '/var/lib/fprint/skinny/goodixspi/0/7' Success
-Requesting authorization from :1.696 to call method 'VerifyStart' for device 'Goodix Milan-G SPI Fingerprint Sensor'
+Requesting authorization from :1.717 to call method 'VerifyStart' for device 'Goodix Milan-G SPI Fingerprint Sensor'
 Getting authorization to perform Polkit action net.reactivated.fprint.device.verify
-Authorization granted to :1.696 to call method 'VerifyStart' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
+Authorization granted to :1.717 to call method 'VerifyStart' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
 file_storage_print_data_load(): loaded '/var/lib/fprint/skinny/goodixspi/0/7' Success
 start verification device 0 finger right-index-finger
 Updated temperature model after 0.02 seconds, ratio 0.28 -> 0.28, active 1 -> 1, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
@@ -402,55 +402,98 @@ Updated temperature model after 0.02 seconds, ratio 0.28 -> 0.28, active 1 -> 1,
 [goodixspi] GOODIXSPI_READ_NSTATES completed successfully
 [goodixspi] GX_CAP_NSTATES entering state 35
 [goodixspi] GX_CAP_NSTATES entering state 36
-discarding 0x0002 23590 us after arming (stale #1)
-[goodixspi] GX_CAP_NSTATES entering state 32
-[goodixspi] GX_CAP_NSTATES entering state 33
-[goodixspi] GX_CAP_NSTATES entering state 34
+finger down (0x0126 = 0x0002)
+finger down
+[goodixspi] GX_CAP_NSTATES entering state 39
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 40
+[goodixspi] GX_CAP_NSTATES entering state 41
+[goodixspi] GX_CAP_NSTATES entering state 42
+[goodixspi] GX_CAP_NSTATES entering state 43
+[goodixspi] GX_CAP_NSTATES entering state 44
+[goodixspi] GX_CAP_NSTATES entering state 45
+[goodixspi] GX_CAP_NSTATES entering state 46
 [goodixspi] GOODIXSPI_READ_NSTATES entering state 0
 [goodixspi] GOODIXSPI_READ_NSTATES entering state 1
 [goodixspi] GOODIXSPI_READ_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 35
-[goodixspi] GX_CAP_NSTATES entering state 36
-discarding 0x0000 1332 us after arming (stale #2)
-[goodixspi] GX_CAP_NSTATES entering state 32
-[goodixspi] GX_CAP_NSTATES entering state 33
-[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GX_CAP_NSTATES entering state 47
+[goodixspi] GX_CAP_NSTATES entering state 48
+[goodixspi] GX_CAP_NSTATES entering state 49
 [goodixspi] GOODIXSPI_READ_NSTATES entering state 0
 [goodixspi] GOODIXSPI_READ_NSTATES entering state 1
 [goodixspi] GOODIXSPI_READ_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 35
-[goodixspi] GX_CAP_NSTATES entering state 36
-discarding 0x0002 22349 us after arming (stale #3)
-[goodixspi] GX_CAP_NSTATES entering state 32
-[goodixspi] GX_CAP_NSTATES entering state 33
-[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GX_CAP_NSTATES entering state 50
+captured frame: spread 663 (floor 663)
+[goodixspi] GX_CAP_NSTATES entering state 52
+[goodixspi] GX_CAP_NSTATES completed successfully
+verify: best score 0.757 against 32 templates (threshold 0.500)
+Device reported verify result (result: FPI_MATCH_SUCCESS, print: (nil), error: none)
+report_verify_status: result verify-match
+Device reported verify completion (error: none)
+Completing action FPI_DEVICE_ACTION_VERIFY in idle!
+Updated temperature model after 2.65 seconds, ratio 0.28 -> 0.29, active 0 -> 0, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
+verify_cb: result verify-match
+Requesting authorization from :1.717 to call method 'VerifyStop' for device 'Goodix Milan-G SPI Fingerprint Sensor'
+Authorization granted to :1.717 to call method 'VerifyStop' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
+Requesting authorization from :1.717 to call method 'Release' for device 'Goodix Milan-G SPI Fingerprint Sensor'
+Authorization granted to :1.717 to call method 'Release' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
+Device reported close completion (error: none)
+Completing action FPI_DEVICE_ACTION_CLOSE in idle!
+Updated temperature model after 0.00 seconds, ratio 0.29 -> 0.29, active 0 -> 0, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
+released device 0
+Requesting authorization from :1.718 to call method 'Claim' for device 'Goodix Milan-G SPI Fingerprint Sensor'
+Getting authorization to perform Polkit action net.reactivated.fprint.device.setusername
+Getting authorization to perform Polkit action net.reactivated.fprint.device.verify
+Authorization granted to :1.718 to call method 'Claim' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
+user 'skinny' claiming the device: 0
+Device reported open completion (error: none)
+Completing action FPI_DEVICE_ACTION_OPEN in idle!
+Updated temperature model after 2.02 seconds, ratio 0.29 -> 0.29, active 0 -> 0, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
+claimed device 0
+Requesting authorization from :1.718 to call method 'ListEnrolledFingers' for device 'Goodix Milan-G SPI Fingerprint Sensor'
+Getting authorization to perform Polkit action net.reactivated.fprint.device.setusername
+Getting authorization to perform Polkit action net.reactivated.fprint.device.verify
+Authorization granted to :1.718 to call method 'ListEnrolledFingers' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
+file_storage_discover_prints() for user 'skinny' in '/var/lib/fprint/skinny/goodixspi/0'
+file_storage_print_data_load(): loaded '/var/lib/fprint/skinny/goodixspi/0/7' Success
+Requesting authorization from :1.718 to call method 'VerifyStart' for device 'Goodix Milan-G SPI Fingerprint Sensor'
+Getting authorization to perform Polkit action net.reactivated.fprint.device.verify
+Authorization granted to :1.718 to call method 'VerifyStart' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
+file_storage_print_data_load(): loaded '/var/lib/fprint/skinny/goodixspi/0/7' Success
+start verification device 0 finger right-index-finger
+Updated temperature model after 0.03 seconds, ratio 0.29 -> 0.29, active 1 -> 1, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
+[goodixspi] GX_CAP_NSTATES entering state 0
+[goodixspi] GX_CAP_NSTATES entering state 1
+[goodixspi] GX_CAP_NSTATES entering state 2
+[goodixspi] GX_CAP_NSTATES entering state 3
+[goodixspi] GX_CAP_NSTATES entering state 4
+[goodixspi] GX_CAP_NSTATES entering state 5
+[goodixspi] GX_CAP_NSTATES entering state 6
+[goodixspi] GX_CAP_NSTATES entering state 7
 [goodixspi] GOODIXSPI_READ_NSTATES entering state 0
 [goodixspi] GOODIXSPI_READ_NSTATES entering state 1
 [goodixspi] GOODIXSPI_READ_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 35
-[goodixspi] GX_CAP_NSTATES entering state 36
-discarding 0x0000 1688 us after arming (stale #4)
-[goodixspi] GX_CAP_NSTATES entering state 32
-[goodixspi] GX_CAP_NSTATES entering state 33
-[goodixspi] GX_CAP_NSTATES entering state 34
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
-[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 35
-[goodixspi] GX_CAP_NSTATES entering state 36
-discarding 0x0002 22531 us after arming (stale #5)
-[goodixspi] GX_CAP_NSTATES entering state 32
-[goodixspi] GX_CAP_NSTATES entering state 33
-[goodixspi] GX_CAP_NSTATES entering state 34
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
-[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 35
-[goodixspi] GX_CAP_NSTATES entering state 36
-discarding 0x0002 24168 us after arming (stale #6)
-6 stale arms; recovering
-[goodixspi] GX_CAP_NSTATES entering state 37
-[goodixspi] GX_CAP_NSTATES entering state 38
+[goodixspi] GX_CAP_NSTATES entering state 8
 [goodixspi] GX_CAP_NSTATES entering state 9
 [goodixspi] GX_CAP_NSTATES entering state 10
 [goodixspi] GX_CAP_NSTATES entering state 11
@@ -521,178 +564,6 @@ discarding 0x0002 24168 us after arming (stale #6)
 [goodixspi] GOODIXSPI_WRTABLE_NSTATES completed successfully
 [goodixspi] GX_CAP_NSTATES entering state 30
 [goodixspi] GX_CAP_NSTATES entering state 31
-[goodixspi] GX_CAP_NSTATES entering state 32
-[goodixspi] GX_CAP_NSTATES entering state 33
-[goodixspi] GX_CAP_NSTATES entering state 34
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
-[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 35
-[goodixspi] GX_CAP_NSTATES entering state 36
-discarding 0x0002 24157 us after arming (stale #1)
-[goodixspi] GX_CAP_NSTATES entering state 32
-[goodixspi] GX_CAP_NSTATES entering state 33
-[goodixspi] GX_CAP_NSTATES entering state 34
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
-[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 35
-[goodixspi] GX_CAP_NSTATES entering state 36
-discarding 0x0002 24274 us after arming (stale #2)
-[goodixspi] GX_CAP_NSTATES entering state 32
-[goodixspi] GX_CAP_NSTATES entering state 33
-[goodixspi] GX_CAP_NSTATES entering state 34
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
-[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 35
-[goodixspi] GX_CAP_NSTATES entering state 36
-discarding 0x0002 24256 us after arming (stale #3)
-[goodixspi] GX_CAP_NSTATES entering state 32
-[goodixspi] GX_CAP_NSTATES entering state 33
-[goodixspi] GX_CAP_NSTATES entering state 34
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
-[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 35
-[goodixspi] GX_CAP_NSTATES entering state 36
-discarding 0x0002 23986 us after arming (stale #4)
-[goodixspi] GX_CAP_NSTATES entering state 32
-[goodixspi] GX_CAP_NSTATES entering state 33
-[goodixspi] GX_CAP_NSTATES entering state 34
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
-[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 35
-[goodixspi] GX_CAP_NSTATES entering state 36
-discarding 0x0002 24012 us after arming (stale #5)
-[goodixspi] GX_CAP_NSTATES entering state 32
-[goodixspi] GX_CAP_NSTATES entering state 33
-[goodixspi] GX_CAP_NSTATES entering state 34
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
-[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 35
-[goodixspi] GX_CAP_NSTATES entering state 36
-discarding 0x0002 24157 us after arming (stale #6)
-6 stale arms; recovering
-[goodixspi] GX_CAP_NSTATES entering state 37
-[goodixspi] GX_CAP_NSTATES entering state 38
-[goodixspi] GX_CAP_NSTATES entering state 9
-[goodixspi] GX_CAP_NSTATES entering state 10
-[goodixspi] GX_CAP_NSTATES entering state 11
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
-[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 12
-[goodixspi] GX_CAP_NSTATES entering state 13
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
-[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 14
-[goodixspi] GX_CAP_NSTATES entering state 16
-[goodixspi] GX_CAP_NSTATES entering state 17
-[goodixspi] GX_CAP_NSTATES entering state 28
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 29
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 30
-[goodixspi] GX_CAP_NSTATES entering state 31
-[goodixspi] GX_CAP_NSTATES entering state 32
-[goodixspi] GX_CAP_NSTATES entering state 33
-[goodixspi] GX_CAP_NSTATES entering state 34
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
-[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 35
-[goodixspi] GX_CAP_NSTATES entering state 36
-discarding 0x0002 24065 us after arming (stale #1)
-[goodixspi] GX_CAP_NSTATES entering state 32
-[goodixspi] GX_CAP_NSTATES entering state 33
-[goodixspi] GX_CAP_NSTATES entering state 34
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
-[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 35
-[goodixspi] GX_CAP_NSTATES entering state 36
-discarding 0x0002 23744 us after arming (stale #2)
-[goodixspi] GX_CAP_NSTATES entering state 32
-[goodixspi] GX_CAP_NSTATES entering state 33
-[goodixspi] GX_CAP_NSTATES entering state 34
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
-[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 35
-[goodixspi] GX_CAP_NSTATES entering state 36
-discarding 0x0000 1588 us after arming (stale #3)
-[goodixspi] GX_CAP_NSTATES entering state 32
-[goodixspi] GX_CAP_NSTATES entering state 33
-[goodixspi] GX_CAP_NSTATES entering state 34
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
-[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 35
-[goodixspi] GX_CAP_NSTATES entering state 36
-discarding 0x0002 22460 us after arming (stale #4)
-[goodixspi] GX_CAP_NSTATES entering state 32
-[goodixspi] GX_CAP_NSTATES entering state 33
-[goodixspi] GX_CAP_NSTATES entering state 34
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
-[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 35
-[goodixspi] GX_CAP_NSTATES entering state 36
-discarding 0x0002 23977 us after arming (stale #5)
 [goodixspi] GX_CAP_NSTATES entering state 32
 [goodixspi] GX_CAP_NSTATES entering state 33
 [goodixspi] GX_CAP_NSTATES entering state 34
@@ -742,45 +613,741 @@ finger down
 [goodixspi] GOODIXSPI_READ_NSTATES entering state 1
 [goodixspi] GOODIXSPI_READ_NSTATES completed successfully
 [goodixspi] GX_CAP_NSTATES entering state 50
-captured frame: spread 986 (floor 712)
+captured frame: spread 637 (floor 637)
 [goodixspi] GX_CAP_NSTATES entering state 52
 [goodixspi] GX_CAP_NSTATES completed successfully
-verify: best score 0.370 against 25 templates (threshold 0.500)
+verify: best score 0.410 against 32 templates (threshold 0.500)
 Device reported verify result (result: FPI_MATCH_FAIL, print: (nil), error: none)
 report_verify_status: result verify-no-match
 Device reported verify completion (error: none)
 Completing action FPI_DEVICE_ACTION_VERIFY in idle!
-Updated temperature model after 8.27 seconds, ratio 0.28 -> 0.31, active 0 -> 0, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
+Updated temperature model after 1.49 seconds, ratio 0.29 -> 0.30, active 0 -> 0, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
 verify_cb: result verify-no-match
-Requesting authorization from :1.696 to call method 'VerifyStop' for device 'Goodix Milan-G SPI Fingerprint Sensor'
-Authorization granted to :1.696 to call method 'VerifyStop' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
-Requesting authorization from :1.696 to call method 'Release' for device 'Goodix Milan-G SPI Fingerprint Sensor'
-Authorization granted to :1.696 to call method 'Release' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
+Requesting authorization from :1.718 to call method 'VerifyStop' for device 'Goodix Milan-G SPI Fingerprint Sensor'
+Authorization granted to :1.718 to call method 'VerifyStop' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
+Requesting authorization from :1.718 to call method 'Release' for device 'Goodix Milan-G SPI Fingerprint Sensor'
+Authorization granted to :1.718 to call method 'Release' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
+Device reported close completion (error: none)
+Completing action FPI_DEVICE_ACTION_CLOSE in idle!
+Updated temperature model after 0.00 seconds, ratio 0.30 -> 0.30, active 0 -> 0, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
+released device 0
+Requesting authorization from :1.719 to call method 'Claim' for device 'Goodix Milan-G SPI Fingerprint Sensor'
+Getting authorization to perform Polkit action net.reactivated.fprint.device.setusername
+Getting authorization to perform Polkit action net.reactivated.fprint.device.verify
+Authorization granted to :1.719 to call method 'Claim' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
+user 'skinny' claiming the device: 0
+Device reported open completion (error: none)
+Completing action FPI_DEVICE_ACTION_OPEN in idle!
+Updated temperature model after 2.02 seconds, ratio 0.30 -> 0.30, active 0 -> 0, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
+claimed device 0
+Requesting authorization from :1.719 to call method 'ListEnrolledFingers' for device 'Goodix Milan-G SPI Fingerprint Sensor'
+Getting authorization to perform Polkit action net.reactivated.fprint.device.setusername
+Getting authorization to perform Polkit action net.reactivated.fprint.device.verify
+Authorization granted to :1.719 to call method 'ListEnrolledFingers' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
+file_storage_discover_prints() for user 'skinny' in '/var/lib/fprint/skinny/goodixspi/0'
+file_storage_print_data_load(): loaded '/var/lib/fprint/skinny/goodixspi/0/7' Success
+Requesting authorization from :1.719 to call method 'VerifyStart' for device 'Goodix Milan-G SPI Fingerprint Sensor'
+Getting authorization to perform Polkit action net.reactivated.fprint.device.verify
+Authorization granted to :1.719 to call method 'VerifyStart' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
+file_storage_print_data_load(): loaded '/var/lib/fprint/skinny/goodixspi/0/7' Success
+start verification device 0 finger right-index-finger
+Updated temperature model after 0.03 seconds, ratio 0.30 -> 0.30, active 1 -> 1, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
+[goodixspi] GX_CAP_NSTATES entering state 0
+[goodixspi] GX_CAP_NSTATES entering state 1
+[goodixspi] GX_CAP_NSTATES entering state 2
+[goodixspi] GX_CAP_NSTATES entering state 3
+[goodixspi] GX_CAP_NSTATES entering state 4
+[goodixspi] GX_CAP_NSTATES entering state 5
+[goodixspi] GX_CAP_NSTATES entering state 6
+[goodixspi] GX_CAP_NSTATES entering state 7
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 8
+[goodixspi] GX_CAP_NSTATES entering state 9
+[goodixspi] GX_CAP_NSTATES entering state 10
+[goodixspi] GX_CAP_NSTATES entering state 11
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 12
+[goodixspi] GX_CAP_NSTATES entering state 13
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 14
+[goodixspi] GX_CAP_NSTATES entering state 16
+[goodixspi] GX_CAP_NSTATES entering state 17
+[goodixspi] GX_CAP_NSTATES entering state 28
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 29
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 30
+[goodixspi] GX_CAP_NSTATES entering state 31
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24263 us after arming (stale #1)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24331 us after arming (stale #2)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24318 us after arming (stale #3)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24222 us after arming (stale #4)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24458 us after arming (stale #5)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24254 us after arming (stale #6)
+6 stale arms; recovering
+[goodixspi] GX_CAP_NSTATES entering state 37
+[goodixspi] GX_CAP_NSTATES entering state 38
+[goodixspi] GX_CAP_NSTATES entering state 9
+[goodixspi] GX_CAP_NSTATES entering state 10
+[goodixspi] GX_CAP_NSTATES entering state 11
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 12
+[goodixspi] GX_CAP_NSTATES entering state 13
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 14
+[goodixspi] GX_CAP_NSTATES entering state 16
+[goodixspi] GX_CAP_NSTATES entering state 17
+[goodixspi] GX_CAP_NSTATES entering state 28
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 29
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 30
+[goodixspi] GX_CAP_NSTATES entering state 31
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24176 us after arming (stale #1)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24076 us after arming (stale #2)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24075 us after arming (stale #3)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24056 us after arming (stale #4)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24117 us after arming (stale #5)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24154 us after arming (stale #6)
+6 stale arms; recovering
+[goodixspi] GX_CAP_NSTATES entering state 37
+[goodixspi] GX_CAP_NSTATES entering state 38
+[goodixspi] GX_CAP_NSTATES entering state 9
+[goodixspi] GX_CAP_NSTATES entering state 10
+[goodixspi] GX_CAP_NSTATES entering state 11
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 12
+[goodixspi] GX_CAP_NSTATES entering state 13
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 14
+[goodixspi] GX_CAP_NSTATES entering state 16
+[goodixspi] GX_CAP_NSTATES entering state 17
+[goodixspi] GX_CAP_NSTATES entering state 28
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 29
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 30
+[goodixspi] GX_CAP_NSTATES entering state 31
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 23580 us after arming (stale #1)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0000 1572 us after arming (stale #2)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 22484 us after arming (stale #3)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24107 us after arming (stale #4)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 22811 us after arming (stale #5)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0000 589 us after arming (stale #6)
+6 stale arms; recovering
+[goodixspi] GX_CAP_NSTATES entering state 37
+[goodixspi] GX_CAP_NSTATES entering state 38
+[goodixspi] GX_CAP_NSTATES entering state 9
+[goodixspi] GX_CAP_NSTATES entering state 10
+[goodixspi] GX_CAP_NSTATES entering state 11
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 12
+[goodixspi] GX_CAP_NSTATES entering state 13
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 14
+[goodixspi] GX_CAP_NSTATES entering state 16
+[goodixspi] GX_CAP_NSTATES entering state 17
+[goodixspi] GX_CAP_NSTATES entering state 28
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 29
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 30
+[goodixspi] GX_CAP_NSTATES entering state 31
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 23520 us after arming (stale #1)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 23584 us after arming (stale #2)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24210 us after arming (stale #3)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24060 us after arming (stale #4)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24080 us after arming (stale #5)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24092 us after arming (stale #6)
+6 stale arms; recovering
+[goodixspi] GX_CAP_NSTATES entering state 37
+[goodixspi] GX_CAP_NSTATES entering state 38
+[goodixspi] GX_CAP_NSTATES entering state 9
+[goodixspi] GX_CAP_NSTATES entering state 10
+[goodixspi] GX_CAP_NSTATES entering state 11
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 12
+[goodixspi] GX_CAP_NSTATES entering state 13
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 14
+[goodixspi] GX_CAP_NSTATES entering state 16
+[goodixspi] GX_CAP_NSTATES entering state 17
+[goodixspi] GX_CAP_NSTATES entering state 28
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 29
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 30
+[goodixspi] GX_CAP_NSTATES entering state 31
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24166 us after arming (stale #1)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24130 us after arming (stale #2)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+finger down (0x0126 = 0x0002)
+finger down
+[goodixspi] GX_CAP_NSTATES entering state 39
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 40
+[goodixspi] GX_CAP_NSTATES entering state 41
+[goodixspi] GX_CAP_NSTATES entering state 42
+[goodixspi] GX_CAP_NSTATES entering state 43
+[goodixspi] GX_CAP_NSTATES entering state 44
+[goodixspi] GX_CAP_NSTATES entering state 45
+[goodixspi] GX_CAP_NSTATES entering state 46
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 47
+[goodixspi] GX_CAP_NSTATES entering state 48
+[goodixspi] GX_CAP_NSTATES entering state 49
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 50
+captured frame: spread 911 (floor 637)
+[goodixspi] GX_CAP_NSTATES entering state 52
+[goodixspi] GX_CAP_NSTATES completed successfully
+verify: best score 0.639 against 32 templates (threshold 0.500)
+Device reported verify result (result: FPI_MATCH_SUCCESS, print: (nil), error: none)
+report_verify_status: result verify-match
+Device reported verify completion (error: none)
+Completing action FPI_DEVICE_ACTION_VERIFY in idle!
+Updated temperature model after 2.72 seconds, ratio 0.30 -> 0.31, active 0 -> 0, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
+verify_cb: result verify-match
+Requesting authorization from :1.719 to call method 'VerifyStop' for device 'Goodix Milan-G SPI Fingerprint Sensor'
+Authorization granted to :1.719 to call method 'VerifyStop' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
+Requesting authorization from :1.719 to call method 'Release' for device 'Goodix Milan-G SPI Fingerprint Sensor'
+Authorization granted to :1.719 to call method 'Release' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
 Device reported close completion (error: none)
 Completing action FPI_DEVICE_ACTION_CLOSE in idle!
 Updated temperature model after 0.00 seconds, ratio 0.31 -> 0.31, active 0 -> 0, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
 released device 0
-Requesting authorization from :1.697 to call method 'Claim' for device 'Goodix Milan-G SPI Fingerprint Sensor'
+Requesting authorization from :1.720 to call method 'Claim' for device 'Goodix Milan-G SPI Fingerprint Sensor'
 Getting authorization to perform Polkit action net.reactivated.fprint.device.setusername
 Getting authorization to perform Polkit action net.reactivated.fprint.device.verify
-Authorization granted to :1.697 to call method 'Claim' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
+Authorization granted to :1.720 to call method 'Claim' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
 user 'skinny' claiming the device: 0
 Device reported open completion (error: none)
 Completing action FPI_DEVICE_ACTION_OPEN in idle!
-Updated temperature model after 2.02 seconds, ratio 0.31 -> 0.31, active 0 -> 0, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
+Updated temperature model after 2.04 seconds, ratio 0.31 -> 0.31, active 0 -> 0, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
 claimed device 0
-Requesting authorization from :1.697 to call method 'ListEnrolledFingers' for device 'Goodix Milan-G SPI Fingerprint Sensor'
+Requesting authorization from :1.720 to call method 'ListEnrolledFingers' for device 'Goodix Milan-G SPI Fingerprint Sensor'
 Getting authorization to perform Polkit action net.reactivated.fprint.device.setusername
 Getting authorization to perform Polkit action net.reactivated.fprint.device.verify
-Authorization granted to :1.697 to call method 'ListEnrolledFingers' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
+Authorization granted to :1.720 to call method 'ListEnrolledFingers' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
 file_storage_discover_prints() for user 'skinny' in '/var/lib/fprint/skinny/goodixspi/0'
 file_storage_print_data_load(): loaded '/var/lib/fprint/skinny/goodixspi/0/7' Success
-Requesting authorization from :1.697 to call method 'VerifyStart' for device 'Goodix Milan-G SPI Fingerprint Sensor'
+Requesting authorization from :1.720 to call method 'VerifyStart' for device 'Goodix Milan-G SPI Fingerprint Sensor'
 Getting authorization to perform Polkit action net.reactivated.fprint.device.verify
-Authorization granted to :1.697 to call method 'VerifyStart' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
+Authorization granted to :1.720 to call method 'VerifyStart' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
 file_storage_print_data_load(): loaded '/var/lib/fprint/skinny/goodixspi/0/7' Success
 start verification device 0 finger right-index-finger
-Updated temperature model after 0.02 seconds, ratio 0.31 -> 0.31, active 1 -> 1, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
+Updated temperature model after 0.04 seconds, ratio 0.31 -> 0.31, active 1 -> 1, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
 [goodixspi] GX_CAP_NSTATES entering state 0
 [goodixspi] GX_CAP_NSTATES entering state 1
 [goodixspi] GX_CAP_NSTATES entering state 2
@@ -912,722 +1479,42 @@ finger down
 [goodixspi] GOODIXSPI_READ_NSTATES entering state 1
 [goodixspi] GOODIXSPI_READ_NSTATES completed successfully
 [goodixspi] GX_CAP_NSTATES entering state 50
-captured frame: spread 736 (floor 712)
+captured frame: spread 626 (floor 626)
 [goodixspi] GX_CAP_NSTATES entering state 52
 [goodixspi] GX_CAP_NSTATES completed successfully
-verify: best score 0.618 against 25 templates (threshold 0.500)
+verify: best score 0.585 against 32 templates (threshold 0.500)
 Device reported verify result (result: FPI_MATCH_SUCCESS, print: (nil), error: none)
 report_verify_status: result verify-match
 Device reported verify completion (error: none)
 Completing action FPI_DEVICE_ACTION_VERIFY in idle!
-Updated temperature model after 2.86 seconds, ratio 0.31 -> 0.32, active 0 -> 0, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
+Updated temperature model after 10.97 seconds, ratio 0.31 -> 0.35, active 0 -> 0, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
 verify_cb: result verify-match
-Requesting authorization from :1.697 to call method 'VerifyStop' for device 'Goodix Milan-G SPI Fingerprint Sensor'
-Authorization granted to :1.697 to call method 'VerifyStop' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
-Requesting authorization from :1.697 to call method 'Release' for device 'Goodix Milan-G SPI Fingerprint Sensor'
-Authorization granted to :1.697 to call method 'Release' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
-Device reported close completion (error: none)
-Completing action FPI_DEVICE_ACTION_CLOSE in idle!
-Updated temperature model after 0.00 seconds, ratio 0.32 -> 0.32, active 0 -> 0, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
-released device 0
-Requesting authorization from :1.698 to call method 'Claim' for device 'Goodix Milan-G SPI Fingerprint Sensor'
-Getting authorization to perform Polkit action net.reactivated.fprint.device.setusername
-Getting authorization to perform Polkit action net.reactivated.fprint.device.verify
-Authorization granted to :1.698 to call method 'Claim' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
-user 'skinny' claiming the device: 0
-Device reported open completion (error: none)
-Completing action FPI_DEVICE_ACTION_OPEN in idle!
-Updated temperature model after 2.02 seconds, ratio 0.32 -> 0.32, active 0 -> 0, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
-claimed device 0
-Requesting authorization from :1.698 to call method 'ListEnrolledFingers' for device 'Goodix Milan-G SPI Fingerprint Sensor'
-Getting authorization to perform Polkit action net.reactivated.fprint.device.setusername
-Getting authorization to perform Polkit action net.reactivated.fprint.device.verify
-Authorization granted to :1.698 to call method 'ListEnrolledFingers' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
-file_storage_discover_prints() for user 'skinny' in '/var/lib/fprint/skinny/goodixspi/0'
-file_storage_print_data_load(): loaded '/var/lib/fprint/skinny/goodixspi/0/7' Success
-Requesting authorization from :1.698 to call method 'VerifyStart' for device 'Goodix Milan-G SPI Fingerprint Sensor'
-Getting authorization to perform Polkit action net.reactivated.fprint.device.verify
-Authorization granted to :1.698 to call method 'VerifyStart' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
-file_storage_print_data_load(): loaded '/var/lib/fprint/skinny/goodixspi/0/7' Success
-start verification device 0 finger right-index-finger
-Updated temperature model after 0.02 seconds, ratio 0.32 -> 0.32, active 1 -> 1, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
-[goodixspi] GX_CAP_NSTATES entering state 0
-[goodixspi] GX_CAP_NSTATES entering state 1
-[goodixspi] GX_CAP_NSTATES entering state 2
-[goodixspi] GX_CAP_NSTATES entering state 3
-[goodixspi] GX_CAP_NSTATES entering state 4
-[goodixspi] GX_CAP_NSTATES entering state 5
-[goodixspi] GX_CAP_NSTATES entering state 6
-[goodixspi] GX_CAP_NSTATES entering state 7
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
-[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 8
-[goodixspi] GX_CAP_NSTATES entering state 9
-[goodixspi] GX_CAP_NSTATES entering state 10
-[goodixspi] GX_CAP_NSTATES entering state 11
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
-[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 12
-[goodixspi] GX_CAP_NSTATES entering state 13
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
-[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 14
-[goodixspi] GX_CAP_NSTATES entering state 16
-[goodixspi] GX_CAP_NSTATES entering state 17
-[goodixspi] GX_CAP_NSTATES entering state 28
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 29
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 30
-[goodixspi] GX_CAP_NSTATES entering state 31
-[goodixspi] GX_CAP_NSTATES entering state 32
-[goodixspi] GX_CAP_NSTATES entering state 33
-[goodixspi] GX_CAP_NSTATES entering state 34
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
-[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 35
-[goodixspi] GX_CAP_NSTATES entering state 36
-finger down (0x0126 = 0x0002)
-finger down
-[goodixspi] GX_CAP_NSTATES entering state 39
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 40
-[goodixspi] GX_CAP_NSTATES entering state 41
-[goodixspi] GX_CAP_NSTATES entering state 42
-[goodixspi] GX_CAP_NSTATES entering state 43
-[goodixspi] GX_CAP_NSTATES entering state 44
-[goodixspi] GX_CAP_NSTATES entering state 45
-[goodixspi] GX_CAP_NSTATES entering state 46
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
-[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 47
-[goodixspi] GX_CAP_NSTATES entering state 48
-[goodixspi] GX_CAP_NSTATES entering state 49
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
-[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 50
-captured frame: spread 678 (floor 678)
-[goodixspi] GX_CAP_NSTATES entering state 52
-[goodixspi] GX_CAP_NSTATES completed successfully
-verify: best score 0.807 against 25 templates (threshold 0.500)
-Device reported verify result (result: FPI_MATCH_SUCCESS, print: (nil), error: none)
-report_verify_status: result verify-match
-Device reported verify completion (error: none)
-Completing action FPI_DEVICE_ACTION_VERIFY in idle!
-Updated temperature model after 1.57 seconds, ratio 0.32 -> 0.32, active 0 -> 0, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
-verify_cb: result verify-match
-Requesting authorization from :1.698 to call method 'VerifyStop' for device 'Goodix Milan-G SPI Fingerprint Sensor'
-Authorization granted to :1.698 to call method 'VerifyStop' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
-Requesting authorization from :1.698 to call method 'Release' for device 'Goodix Milan-G SPI Fingerprint Sensor'
-Authorization granted to :1.698 to call method 'Release' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
-Device reported close completion (error: none)
-Completing action FPI_DEVICE_ACTION_CLOSE in idle!
-Updated temperature model after 0.00 seconds, ratio 0.32 -> 0.32, active 0 -> 0, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
-released device 0
-Requesting authorization from :1.699 to call method 'Claim' for device 'Goodix Milan-G SPI Fingerprint Sensor'
-Getting authorization to perform Polkit action net.reactivated.fprint.device.setusername
-Getting authorization to perform Polkit action net.reactivated.fprint.device.verify
-Authorization granted to :1.699 to call method 'Claim' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
-user 'skinny' claiming the device: 0
-Device reported open completion (error: none)
-Completing action FPI_DEVICE_ACTION_OPEN in idle!
-Updated temperature model after 2.03 seconds, ratio 0.32 -> 0.32, active 0 -> 0, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
-claimed device 0
-Requesting authorization from :1.699 to call method 'ListEnrolledFingers' for device 'Goodix Milan-G SPI Fingerprint Sensor'
-Getting authorization to perform Polkit action net.reactivated.fprint.device.setusername
-Getting authorization to perform Polkit action net.reactivated.fprint.device.verify
-Authorization granted to :1.699 to call method 'ListEnrolledFingers' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
-file_storage_discover_prints() for user 'skinny' in '/var/lib/fprint/skinny/goodixspi/0'
-file_storage_print_data_load(): loaded '/var/lib/fprint/skinny/goodixspi/0/7' Success
-Requesting authorization from :1.699 to call method 'VerifyStart' for device 'Goodix Milan-G SPI Fingerprint Sensor'
-Getting authorization to perform Polkit action net.reactivated.fprint.device.verify
-Authorization granted to :1.699 to call method 'VerifyStart' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
-file_storage_print_data_load(): loaded '/var/lib/fprint/skinny/goodixspi/0/7' Success
-start verification device 0 finger right-index-finger
-Updated temperature model after 0.03 seconds, ratio 0.32 -> 0.32, active 1 -> 1, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
-[goodixspi] GX_CAP_NSTATES entering state 0
-[goodixspi] GX_CAP_NSTATES entering state 1
-[goodixspi] GX_CAP_NSTATES entering state 2
-[goodixspi] GX_CAP_NSTATES entering state 3
-[goodixspi] GX_CAP_NSTATES entering state 4
-[goodixspi] GX_CAP_NSTATES entering state 5
-[goodixspi] GX_CAP_NSTATES entering state 6
-[goodixspi] GX_CAP_NSTATES entering state 7
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
-[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 8
-[goodixspi] GX_CAP_NSTATES entering state 9
-[goodixspi] GX_CAP_NSTATES entering state 10
-[goodixspi] GX_CAP_NSTATES entering state 11
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
-[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 12
-[goodixspi] GX_CAP_NSTATES entering state 13
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
-[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 14
-[goodixspi] GX_CAP_NSTATES entering state 16
-[goodixspi] GX_CAP_NSTATES entering state 17
-[goodixspi] GX_CAP_NSTATES entering state 28
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 29
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 30
-[goodixspi] GX_CAP_NSTATES entering state 31
-[goodixspi] GX_CAP_NSTATES entering state 32
-[goodixspi] GX_CAP_NSTATES entering state 33
-[goodixspi] GX_CAP_NSTATES entering state 34
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
-[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 35
-[goodixspi] GX_CAP_NSTATES entering state 36
-finger down (0x0126 = 0x0002)
-finger down
-[goodixspi] GX_CAP_NSTATES entering state 39
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 40
-[goodixspi] GX_CAP_NSTATES entering state 41
-[goodixspi] GX_CAP_NSTATES entering state 42
-[goodixspi] GX_CAP_NSTATES entering state 43
-[goodixspi] GX_CAP_NSTATES entering state 44
-[goodixspi] GX_CAP_NSTATES entering state 45
-[goodixspi] GX_CAP_NSTATES entering state 46
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
-[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 47
-[goodixspi] GX_CAP_NSTATES entering state 48
-[goodixspi] GX_CAP_NSTATES entering state 49
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
-[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 50
-captured frame: spread 878 (floor 678)
-[goodixspi] GX_CAP_NSTATES entering state 52
-[goodixspi] GX_CAP_NSTATES completed successfully
-verify: best score 0.516 against 25 templates (threshold 0.500)
-Device reported verify result (result: FPI_MATCH_SUCCESS, print: (nil), error: none)
-report_verify_status: result verify-match
-Device reported verify completion (error: none)
-Completing action FPI_DEVICE_ACTION_VERIFY in idle!
-Updated temperature model after 2.83 seconds, ratio 0.32 -> 0.33, active 0 -> 0, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
-verify_cb: result verify-match
-Requesting authorization from :1.699 to call method 'VerifyStop' for device 'Goodix Milan-G SPI Fingerprint Sensor'
-Authorization granted to :1.699 to call method 'VerifyStop' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
-Requesting authorization from :1.699 to call method 'Release' for device 'Goodix Milan-G SPI Fingerprint Sensor'
-Authorization granted to :1.699 to call method 'Release' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
-Device reported close completion (error: none)
-Completing action FPI_DEVICE_ACTION_CLOSE in idle!
-Updated temperature model after 0.00 seconds, ratio 0.33 -> 0.33, active 0 -> 0, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
-released device 0
-Requesting authorization from :1.700 to call method 'Claim' for device 'Goodix Milan-G SPI Fingerprint Sensor'
-Getting authorization to perform Polkit action net.reactivated.fprint.device.setusername
-Getting authorization to perform Polkit action net.reactivated.fprint.device.verify
-Authorization granted to :1.700 to call method 'Claim' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
-user 'skinny' claiming the device: 0
-Device reported open completion (error: none)
-Completing action FPI_DEVICE_ACTION_OPEN in idle!
-Updated temperature model after 2.02 seconds, ratio 0.33 -> 0.33, active 0 -> 0, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
-claimed device 0
-Requesting authorization from :1.700 to call method 'ListEnrolledFingers' for device 'Goodix Milan-G SPI Fingerprint Sensor'
-Getting authorization to perform Polkit action net.reactivated.fprint.device.setusername
-Getting authorization to perform Polkit action net.reactivated.fprint.device.verify
-Authorization granted to :1.700 to call method 'ListEnrolledFingers' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
-file_storage_discover_prints() for user 'skinny' in '/var/lib/fprint/skinny/goodixspi/0'
-file_storage_print_data_load(): loaded '/var/lib/fprint/skinny/goodixspi/0/7' Success
-Requesting authorization from :1.700 to call method 'VerifyStart' for device 'Goodix Milan-G SPI Fingerprint Sensor'
-Getting authorization to perform Polkit action net.reactivated.fprint.device.verify
-Authorization granted to :1.700 to call method 'VerifyStart' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
-file_storage_print_data_load(): loaded '/var/lib/fprint/skinny/goodixspi/0/7' Success
-start verification device 0 finger right-index-finger
-Updated temperature model after 0.02 seconds, ratio 0.33 -> 0.33, active 1 -> 1, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
-[goodixspi] GX_CAP_NSTATES entering state 0
-[goodixspi] GX_CAP_NSTATES entering state 1
-[goodixspi] GX_CAP_NSTATES entering state 2
-[goodixspi] GX_CAP_NSTATES entering state 3
-[goodixspi] GX_CAP_NSTATES entering state 4
-[goodixspi] GX_CAP_NSTATES entering state 5
-[goodixspi] GX_CAP_NSTATES entering state 6
-[goodixspi] GX_CAP_NSTATES entering state 7
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
-[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 8
-[goodixspi] GX_CAP_NSTATES entering state 9
-[goodixspi] GX_CAP_NSTATES entering state 10
-[goodixspi] GX_CAP_NSTATES entering state 11
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
-[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 12
-[goodixspi] GX_CAP_NSTATES entering state 13
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
-[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 14
-[goodixspi] GX_CAP_NSTATES entering state 16
-[goodixspi] GX_CAP_NSTATES entering state 17
-[goodixspi] GX_CAP_NSTATES entering state 28
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 29
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 30
-[goodixspi] GX_CAP_NSTATES entering state 31
-[goodixspi] GX_CAP_NSTATES entering state 32
-[goodixspi] GX_CAP_NSTATES entering state 33
-[goodixspi] GX_CAP_NSTATES entering state 34
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
-[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 35
-[goodixspi] GX_CAP_NSTATES entering state 36
-finger down (0x0126 = 0x0002)
-finger down
-[goodixspi] GX_CAP_NSTATES entering state 39
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 40
-[goodixspi] GX_CAP_NSTATES entering state 41
-[goodixspi] GX_CAP_NSTATES entering state 42
-[goodixspi] GX_CAP_NSTATES entering state 43
-[goodixspi] GX_CAP_NSTATES entering state 44
-[goodixspi] GX_CAP_NSTATES entering state 45
-[goodixspi] GX_CAP_NSTATES entering state 46
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
-[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 47
-[goodixspi] GX_CAP_NSTATES entering state 48
-[goodixspi] GX_CAP_NSTATES entering state 49
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
-[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 50
-captured frame: spread 724 (floor 678)
-[goodixspi] GX_CAP_NSTATES entering state 52
-[goodixspi] GX_CAP_NSTATES completed successfully
-verify: best score 0.682 against 25 templates (threshold 0.500)
-Device reported verify result (result: FPI_MATCH_SUCCESS, print: (nil), error: none)
-report_verify_status: result verify-match
-Device reported verify completion (error: none)
-Completing action FPI_DEVICE_ACTION_VERIFY in idle!
-Updated temperature model after 2.88 seconds, ratio 0.33 -> 0.34, active 0 -> 0, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
-verify_cb: result verify-match
-Requesting authorization from :1.700 to call method 'VerifyStop' for device 'Goodix Milan-G SPI Fingerprint Sensor'
-Authorization granted to :1.700 to call method 'VerifyStop' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
-Requesting authorization from :1.700 to call method 'Release' for device 'Goodix Milan-G SPI Fingerprint Sensor'
-Authorization granted to :1.700 to call method 'Release' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
-Device reported close completion (error: none)
-Completing action FPI_DEVICE_ACTION_CLOSE in idle!
-Updated temperature model after 0.00 seconds, ratio 0.34 -> 0.34, active 0 -> 0, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
-released device 0
-Requesting authorization from :1.701 to call method 'Claim' for device 'Goodix Milan-G SPI Fingerprint Sensor'
-Getting authorization to perform Polkit action net.reactivated.fprint.device.setusername
-Getting authorization to perform Polkit action net.reactivated.fprint.device.verify
-Authorization granted to :1.701 to call method 'Claim' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
-user 'skinny' claiming the device: 0
-Device reported open completion (error: none)
-Completing action FPI_DEVICE_ACTION_OPEN in idle!
-Updated temperature model after 2.04 seconds, ratio 0.34 -> 0.34, active 0 -> 0, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
-claimed device 0
-Requesting authorization from :1.701 to call method 'ListEnrolledFingers' for device 'Goodix Milan-G SPI Fingerprint Sensor'
-Getting authorization to perform Polkit action net.reactivated.fprint.device.setusername
-Getting authorization to perform Polkit action net.reactivated.fprint.device.verify
-Authorization granted to :1.701 to call method 'ListEnrolledFingers' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
-file_storage_discover_prints() for user 'skinny' in '/var/lib/fprint/skinny/goodixspi/0'
-file_storage_print_data_load(): loaded '/var/lib/fprint/skinny/goodixspi/0/7' Success
-Requesting authorization from :1.701 to call method 'VerifyStart' for device 'Goodix Milan-G SPI Fingerprint Sensor'
-Getting authorization to perform Polkit action net.reactivated.fprint.device.verify
-Authorization granted to :1.701 to call method 'VerifyStart' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
-file_storage_print_data_load(): loaded '/var/lib/fprint/skinny/goodixspi/0/7' Success
-start verification device 0 finger right-index-finger
-Updated temperature model after 0.04 seconds, ratio 0.34 -> 0.34, active 1 -> 1, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
-[goodixspi] GX_CAP_NSTATES entering state 0
-[goodixspi] GX_CAP_NSTATES entering state 1
-[goodixspi] GX_CAP_NSTATES entering state 2
-[goodixspi] GX_CAP_NSTATES entering state 3
-[goodixspi] GX_CAP_NSTATES entering state 4
-[goodixspi] GX_CAP_NSTATES entering state 5
-[goodixspi] GX_CAP_NSTATES entering state 6
-[goodixspi] GX_CAP_NSTATES entering state 7
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
-[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 8
-[goodixspi] GX_CAP_NSTATES entering state 9
-[goodixspi] GX_CAP_NSTATES entering state 10
-[goodixspi] GX_CAP_NSTATES entering state 11
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
-[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 12
-[goodixspi] GX_CAP_NSTATES entering state 13
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
-[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 14
-[goodixspi] GX_CAP_NSTATES entering state 16
-[goodixspi] GX_CAP_NSTATES entering state 17
-[goodixspi] GX_CAP_NSTATES entering state 28
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 29
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 30
-[goodixspi] GX_CAP_NSTATES entering state 31
-[goodixspi] GX_CAP_NSTATES entering state 32
-[goodixspi] GX_CAP_NSTATES entering state 33
-[goodixspi] GX_CAP_NSTATES entering state 34
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
-[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 35
-[goodixspi] GX_CAP_NSTATES entering state 36
-finger down (0x0126 = 0x0002)
-finger down
-[goodixspi] GX_CAP_NSTATES entering state 39
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
-[goodixspi] GOODIXSPI_WRTABLE_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 40
-[goodixspi] GX_CAP_NSTATES entering state 41
-[goodixspi] GX_CAP_NSTATES entering state 42
-[goodixspi] GX_CAP_NSTATES entering state 43
-[goodixspi] GX_CAP_NSTATES entering state 44
-[goodixspi] GX_CAP_NSTATES entering state 45
-[goodixspi] GX_CAP_NSTATES entering state 46
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
-[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 47
-[goodixspi] GX_CAP_NSTATES entering state 48
-[goodixspi] GX_CAP_NSTATES entering state 49
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
-[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
-[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
-[goodixspi] GX_CAP_NSTATES entering state 50
-captured frame: spread 788 (floor 678)
-[goodixspi] GX_CAP_NSTATES entering state 52
-[goodixspi] GX_CAP_NSTATES completed successfully
-verify: best score 0.715 against 25 templates (threshold 0.500)
-Device reported verify result (result: FPI_MATCH_SUCCESS, print: (nil), error: none)
-report_verify_status: result verify-match
-Device reported verify completion (error: none)
-Completing action FPI_DEVICE_ACTION_VERIFY in idle!
-Updated temperature model after 2.17 seconds, ratio 0.34 -> 0.35, active 0 -> 0, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
-verify_cb: result verify-match
-Requesting authorization from :1.701 to call method 'VerifyStop' for device 'Goodix Milan-G SPI Fingerprint Sensor'
-Authorization granted to :1.701 to call method 'VerifyStop' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
-Requesting authorization from :1.701 to call method 'Release' for device 'Goodix Milan-G SPI Fingerprint Sensor'
-Authorization granted to :1.701 to call method 'Release' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
+Requesting authorization from :1.720 to call method 'VerifyStop' for device 'Goodix Milan-G SPI Fingerprint Sensor'
+Authorization granted to :1.720 to call method 'VerifyStop' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
+Requesting authorization from :1.720 to call method 'Release' for device 'Goodix Milan-G SPI Fingerprint Sensor'
+Authorization granted to :1.720 to call method 'Release' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
 Device reported close completion (error: none)
 Completing action FPI_DEVICE_ACTION_CLOSE in idle!
 Updated temperature model after 0.00 seconds, ratio 0.35 -> 0.35, active 0 -> 0, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
 released device 0
-Requesting authorization from :1.702 to call method 'Claim' for device 'Goodix Milan-G SPI Fingerprint Sensor'
+Requesting authorization from :1.721 to call method 'Claim' for device 'Goodix Milan-G SPI Fingerprint Sensor'
 Getting authorization to perform Polkit action net.reactivated.fprint.device.setusername
 Getting authorization to perform Polkit action net.reactivated.fprint.device.verify
-Authorization granted to :1.702 to call method 'Claim' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
+Authorization granted to :1.721 to call method 'Claim' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
 user 'skinny' claiming the device: 0
 Device reported open completion (error: none)
 Completing action FPI_DEVICE_ACTION_OPEN in idle!
-Updated temperature model after 2.03 seconds, ratio 0.35 -> 0.35, active 0 -> 0, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
+Updated temperature model after 2.02 seconds, ratio 0.35 -> 0.35, active 0 -> 0, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
 claimed device 0
-Requesting authorization from :1.702 to call method 'ListEnrolledFingers' for device 'Goodix Milan-G SPI Fingerprint Sensor'
+Requesting authorization from :1.721 to call method 'ListEnrolledFingers' for device 'Goodix Milan-G SPI Fingerprint Sensor'
 Getting authorization to perform Polkit action net.reactivated.fprint.device.setusername
 Getting authorization to perform Polkit action net.reactivated.fprint.device.verify
-Authorization granted to :1.702 to call method 'ListEnrolledFingers' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
+Authorization granted to :1.721 to call method 'ListEnrolledFingers' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
 file_storage_discover_prints() for user 'skinny' in '/var/lib/fprint/skinny/goodixspi/0'
 file_storage_print_data_load(): loaded '/var/lib/fprint/skinny/goodixspi/0/7' Success
-Requesting authorization from :1.702 to call method 'VerifyStart' for device 'Goodix Milan-G SPI Fingerprint Sensor'
+Requesting authorization from :1.721 to call method 'VerifyStart' for device 'Goodix Milan-G SPI Fingerprint Sensor'
 Getting authorization to perform Polkit action net.reactivated.fprint.device.verify
-Authorization granted to :1.702 to call method 'VerifyStart' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
+Authorization granted to :1.721 to call method 'VerifyStart' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
 file_storage_print_data_load(): loaded '/var/lib/fprint/skinny/goodixspi/0/7' Success
 start verification device 0 finger right-index-finger
 Updated temperature model after 0.02 seconds, ratio 0.35 -> 0.35, active 1 -> 1, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
@@ -1762,21 +1649,1513 @@ finger down
 [goodixspi] GOODIXSPI_READ_NSTATES entering state 1
 [goodixspi] GOODIXSPI_READ_NSTATES completed successfully
 [goodixspi] GX_CAP_NSTATES entering state 50
-captured frame: spread 879 (floor 678)
+captured frame: spread 880 (floor 626)
 [goodixspi] GX_CAP_NSTATES entering state 52
 [goodixspi] GX_CAP_NSTATES completed successfully
-verify: best score 0.278 against 25 templates (threshold 0.500)
-Device reported verify result (result: FPI_MATCH_FAIL, print: (nil), error: none)
-report_verify_status: result verify-no-match
+verify: best score 0.713 against 32 templates (threshold 0.500)
+Device reported verify result (result: FPI_MATCH_SUCCESS, print: (nil), error: none)
+report_verify_status: result verify-match
 Device reported verify completion (error: none)
 Completing action FPI_DEVICE_ACTION_VERIFY in idle!
-Updated temperature model after 1.00 seconds, ratio 0.35 -> 0.35, active 0 -> 0, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
-verify_cb: result verify-no-match
-Requesting authorization from :1.702 to call method 'VerifyStop' for device 'Goodix Milan-G SPI Fingerprint Sensor'
-Authorization granted to :1.702 to call method 'VerifyStop' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
-Requesting authorization from :1.702 to call method 'Release' for device 'Goodix Milan-G SPI Fingerprint Sensor'
-Authorization granted to :1.702 to call method 'Release' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
+Updated temperature model after 1.31 seconds, ratio 0.35 -> 0.35, active 0 -> 0, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
+verify_cb: result verify-match
+Requesting authorization from :1.721 to call method 'VerifyStop' for device 'Goodix Milan-G SPI Fingerprint Sensor'
+Authorization granted to :1.721 to call method 'VerifyStop' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
+Requesting authorization from :1.721 to call method 'Release' for device 'Goodix Milan-G SPI Fingerprint Sensor'
+Authorization granted to :1.721 to call method 'Release' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
 Device reported close completion (error: none)
 Completing action FPI_DEVICE_ACTION_CLOSE in idle!
 Updated temperature model after 0.00 seconds, ratio 0.35 -> 0.35, active 0 -> 0, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
+released device 0
+Requesting authorization from :1.722 to call method 'Claim' for device 'Goodix Milan-G SPI Fingerprint Sensor'
+Getting authorization to perform Polkit action net.reactivated.fprint.device.setusername
+Getting authorization to perform Polkit action net.reactivated.fprint.device.verify
+Authorization granted to :1.722 to call method 'Claim' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
+user 'skinny' claiming the device: 0
+Device reported open completion (error: none)
+Completing action FPI_DEVICE_ACTION_OPEN in idle!
+Updated temperature model after 2.03 seconds, ratio 0.35 -> 0.35, active 0 -> 0, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
+claimed device 0
+Requesting authorization from :1.722 to call method 'ListEnrolledFingers' for device 'Goodix Milan-G SPI Fingerprint Sensor'
+Getting authorization to perform Polkit action net.reactivated.fprint.device.setusername
+Getting authorization to perform Polkit action net.reactivated.fprint.device.verify
+Authorization granted to :1.722 to call method 'ListEnrolledFingers' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
+file_storage_discover_prints() for user 'skinny' in '/var/lib/fprint/skinny/goodixspi/0'
+file_storage_print_data_load(): loaded '/var/lib/fprint/skinny/goodixspi/0/7' Success
+Requesting authorization from :1.722 to call method 'VerifyStart' for device 'Goodix Milan-G SPI Fingerprint Sensor'
+Getting authorization to perform Polkit action net.reactivated.fprint.device.verify
+Authorization granted to :1.722 to call method 'VerifyStart' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
+file_storage_print_data_load(): loaded '/var/lib/fprint/skinny/goodixspi/0/7' Success
+start verification device 0 finger right-index-finger
+Updated temperature model after 0.02 seconds, ratio 0.35 -> 0.35, active 1 -> 1, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
+[goodixspi] GX_CAP_NSTATES entering state 0
+[goodixspi] GX_CAP_NSTATES entering state 1
+[goodixspi] GX_CAP_NSTATES entering state 2
+[goodixspi] GX_CAP_NSTATES entering state 3
+[goodixspi] GX_CAP_NSTATES entering state 4
+[goodixspi] GX_CAP_NSTATES entering state 5
+[goodixspi] GX_CAP_NSTATES entering state 6
+[goodixspi] GX_CAP_NSTATES entering state 7
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 8
+[goodixspi] GX_CAP_NSTATES entering state 9
+[goodixspi] GX_CAP_NSTATES entering state 10
+[goodixspi] GX_CAP_NSTATES entering state 11
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 12
+[goodixspi] GX_CAP_NSTATES entering state 13
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 14
+[goodixspi] GX_CAP_NSTATES entering state 16
+[goodixspi] GX_CAP_NSTATES entering state 17
+[goodixspi] GX_CAP_NSTATES entering state 28
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 29
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 30
+[goodixspi] GX_CAP_NSTATES entering state 31
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24141 us after arming (stale #1)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24233 us after arming (stale #2)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24329 us after arming (stale #3)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24496 us after arming (stale #4)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24415 us after arming (stale #5)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24387 us after arming (stale #6)
+6 stale arms; recovering
+[goodixspi] GX_CAP_NSTATES entering state 37
+[goodixspi] GX_CAP_NSTATES entering state 38
+[goodixspi] GX_CAP_NSTATES entering state 9
+[goodixspi] GX_CAP_NSTATES entering state 10
+[goodixspi] GX_CAP_NSTATES entering state 11
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 12
+[goodixspi] GX_CAP_NSTATES entering state 13
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 14
+[goodixspi] GX_CAP_NSTATES entering state 16
+[goodixspi] GX_CAP_NSTATES entering state 17
+[goodixspi] GX_CAP_NSTATES entering state 28
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 29
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 30
+[goodixspi] GX_CAP_NSTATES entering state 31
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 23645 us after arming (stale #1)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0000 1556 us after arming (stale #2)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 22039 us after arming (stale #3)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0000 1924 us after arming (stale #4)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 22277 us after arming (stale #5)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24355 us after arming (stale #6)
+6 stale arms; recovering
+[goodixspi] GX_CAP_NSTATES entering state 37
+[goodixspi] GX_CAP_NSTATES entering state 38
+[goodixspi] GX_CAP_NSTATES entering state 9
+[goodixspi] GX_CAP_NSTATES entering state 10
+[goodixspi] GX_CAP_NSTATES entering state 11
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 12
+[goodixspi] GX_CAP_NSTATES entering state 13
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 14
+[goodixspi] GX_CAP_NSTATES entering state 16
+[goodixspi] GX_CAP_NSTATES entering state 17
+[goodixspi] GX_CAP_NSTATES entering state 28
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 29
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 30
+[goodixspi] GX_CAP_NSTATES entering state 31
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24431 us after arming (stale #1)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24427 us after arming (stale #2)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24407 us after arming (stale #3)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24426 us after arming (stale #4)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24447 us after arming (stale #5)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24363 us after arming (stale #6)
+6 stale arms; recovering
+[goodixspi] GX_CAP_NSTATES entering state 37
+[goodixspi] GX_CAP_NSTATES entering state 38
+[goodixspi] GX_CAP_NSTATES entering state 9
+[goodixspi] GX_CAP_NSTATES entering state 10
+[goodixspi] GX_CAP_NSTATES entering state 11
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 12
+[goodixspi] GX_CAP_NSTATES entering state 13
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 14
+[goodixspi] GX_CAP_NSTATES entering state 16
+[goodixspi] GX_CAP_NSTATES entering state 17
+[goodixspi] GX_CAP_NSTATES entering state 28
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 29
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 30
+[goodixspi] GX_CAP_NSTATES entering state 31
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24124 us after arming (stale #1)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24237 us after arming (stale #2)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24483 us after arming (stale #3)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 23866 us after arming (stale #4)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0000 1770 us after arming (stale #5)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 22485 us after arming (stale #6)
+6 stale arms; recovering
+[goodixspi] GX_CAP_NSTATES entering state 37
+[goodixspi] GX_CAP_NSTATES entering state 38
+[goodixspi] GX_CAP_NSTATES entering state 9
+[goodixspi] GX_CAP_NSTATES entering state 10
+[goodixspi] GX_CAP_NSTATES entering state 11
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 12
+[goodixspi] GX_CAP_NSTATES entering state 13
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 14
+[goodixspi] GX_CAP_NSTATES entering state 16
+[goodixspi] GX_CAP_NSTATES entering state 17
+[goodixspi] GX_CAP_NSTATES entering state 28
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 29
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 30
+[goodixspi] GX_CAP_NSTATES entering state 31
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24015 us after arming (stale #1)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24162 us after arming (stale #2)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 23685 us after arming (stale #3)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0000 1509 us after arming (stale #4)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 22416 us after arming (stale #5)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0000 1911 us after arming (stale #6)
+6 stale arms; recovering
+[goodixspi] GX_CAP_NSTATES entering state 37
+[goodixspi] GX_CAP_NSTATES entering state 38
+[goodixspi] GX_CAP_NSTATES entering state 9
+[goodixspi] GX_CAP_NSTATES entering state 10
+[goodixspi] GX_CAP_NSTATES entering state 11
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 12
+[goodixspi] GX_CAP_NSTATES entering state 13
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 14
+[goodixspi] GX_CAP_NSTATES entering state 16
+[goodixspi] GX_CAP_NSTATES entering state 17
+[goodixspi] GX_CAP_NSTATES entering state 28
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 29
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 30
+[goodixspi] GX_CAP_NSTATES entering state 31
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24352 us after arming (stale #1)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24211 us after arming (stale #2)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 23428 us after arming (stale #3)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0000 1067 us after arming (stale #4)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 23166 us after arming (stale #5)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24204 us after arming (stale #6)
+6 stale arms; recovering
+[goodixspi] GX_CAP_NSTATES entering state 37
+[goodixspi] GX_CAP_NSTATES entering state 38
+[goodixspi] GX_CAP_NSTATES entering state 9
+[goodixspi] GX_CAP_NSTATES entering state 10
+[goodixspi] GX_CAP_NSTATES entering state 11
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 12
+[goodixspi] GX_CAP_NSTATES entering state 13
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 14
+[goodixspi] GX_CAP_NSTATES entering state 16
+[goodixspi] GX_CAP_NSTATES entering state 17
+[goodixspi] GX_CAP_NSTATES entering state 28
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 29
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 30
+[goodixspi] GX_CAP_NSTATES entering state 31
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24449 us after arming (stale #1)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24497 us after arming (stale #2)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24464 us after arming (stale #3)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24337 us after arming (stale #4)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24260 us after arming (stale #5)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 23815 us after arming (stale #6)
+6 stale arms; recovering
+[goodixspi] GX_CAP_NSTATES entering state 37
+[goodixspi] GX_CAP_NSTATES entering state 38
+[goodixspi] GX_CAP_NSTATES entering state 9
+[goodixspi] GX_CAP_NSTATES entering state 10
+[goodixspi] GX_CAP_NSTATES entering state 11
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 12
+[goodixspi] GX_CAP_NSTATES entering state 13
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 14
+[goodixspi] GX_CAP_NSTATES entering state 16
+[goodixspi] GX_CAP_NSTATES entering state 17
+[goodixspi] GX_CAP_NSTATES entering state 28
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 29
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 30
+[goodixspi] GX_CAP_NSTATES entering state 31
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24176 us after arming (stale #1)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24290 us after arming (stale #2)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24457 us after arming (stale #3)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24314 us after arming (stale #4)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24360 us after arming (stale #5)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24407 us after arming (stale #6)
+6 stale arms; recovering
+[goodixspi] GX_CAP_NSTATES entering state 37
+[goodixspi] GX_CAP_NSTATES entering state 38
+[goodixspi] GX_CAP_NSTATES entering state 9
+[goodixspi] GX_CAP_NSTATES entering state 10
+[goodixspi] GX_CAP_NSTATES entering state 11
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 12
+[goodixspi] GX_CAP_NSTATES entering state 13
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 14
+[goodixspi] GX_CAP_NSTATES entering state 16
+[goodixspi] GX_CAP_NSTATES entering state 17
+[goodixspi] GX_CAP_NSTATES entering state 28
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 29
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 30
+[goodixspi] GX_CAP_NSTATES entering state 31
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24132 us after arming (stale #1)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24096 us after arming (stale #2)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24481 us after arming (stale #3)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24477 us after arming (stale #4)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24217 us after arming (stale #5)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24356 us after arming (stale #6)
+6 stale arms; recovering
+[goodixspi] GX_CAP_NSTATES entering state 37
+[goodixspi] GX_CAP_NSTATES entering state 38
+[goodixspi] GX_CAP_NSTATES entering state 9
+[goodixspi] GX_CAP_NSTATES entering state 10
+[goodixspi] GX_CAP_NSTATES entering state 11
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 12
+[goodixspi] GX_CAP_NSTATES entering state 13
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 14
+[goodixspi] GX_CAP_NSTATES entering state 16
+[goodixspi] GX_CAP_NSTATES entering state 17
+[goodixspi] GX_CAP_NSTATES entering state 28
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 29
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 30
+[goodixspi] GX_CAP_NSTATES entering state 31
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+discarding 0x0002 24248 us after arming (stale #1)
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+finger down (0x0126 = 0x0002)
+finger down
+[goodixspi] GX_CAP_NSTATES entering state 39
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 40
+[goodixspi] GX_CAP_NSTATES entering state 41
+[goodixspi] GX_CAP_NSTATES entering state 42
+[goodixspi] GX_CAP_NSTATES entering state 43
+[goodixspi] GX_CAP_NSTATES entering state 44
+[goodixspi] GX_CAP_NSTATES entering state 45
+[goodixspi] GX_CAP_NSTATES entering state 46
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 47
+[goodixspi] GX_CAP_NSTATES entering state 48
+[goodixspi] GX_CAP_NSTATES entering state 49
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 50
+captured frame: spread 648 (floor 626)
+[goodixspi] GX_CAP_NSTATES entering state 52
+[goodixspi] GX_CAP_NSTATES completed successfully
+verify: best score 0.691 against 32 templates (threshold 0.500)
+Device reported verify result (result: FPI_MATCH_SUCCESS, print: (nil), error: none)
+report_verify_status: result verify-match
+Device reported verify completion (error: none)
+Completing action FPI_DEVICE_ACTION_VERIFY in idle!
+Updated temperature model after 3.51 seconds, ratio 0.35 -> 0.36, active 0 -> 0, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
+verify_cb: result verify-match
+Requesting authorization from :1.722 to call method 'VerifyStop' for device 'Goodix Milan-G SPI Fingerprint Sensor'
+Authorization granted to :1.722 to call method 'VerifyStop' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
+Requesting authorization from :1.722 to call method 'Release' for device 'Goodix Milan-G SPI Fingerprint Sensor'
+Authorization granted to :1.722 to call method 'Release' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
+Device reported close completion (error: none)
+Completing action FPI_DEVICE_ACTION_CLOSE in idle!
+Updated temperature model after 0.00 seconds, ratio 0.36 -> 0.36, active 0 -> 0, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
+released device 0
+Requesting authorization from :1.723 to call method 'Claim' for device 'Goodix Milan-G SPI Fingerprint Sensor'
+Getting authorization to perform Polkit action net.reactivated.fprint.device.setusername
+Getting authorization to perform Polkit action net.reactivated.fprint.device.verify
+Authorization granted to :1.723 to call method 'Claim' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
+user 'skinny' claiming the device: 0
+Device reported open completion (error: none)
+Completing action FPI_DEVICE_ACTION_OPEN in idle!
+Updated temperature model after 2.02 seconds, ratio 0.36 -> 0.36, active 0 -> 0, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
+claimed device 0
+Requesting authorization from :1.723 to call method 'ListEnrolledFingers' for device 'Goodix Milan-G SPI Fingerprint Sensor'
+Getting authorization to perform Polkit action net.reactivated.fprint.device.setusername
+Getting authorization to perform Polkit action net.reactivated.fprint.device.verify
+Authorization granted to :1.723 to call method 'ListEnrolledFingers' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
+file_storage_discover_prints() for user 'skinny' in '/var/lib/fprint/skinny/goodixspi/0'
+file_storage_print_data_load(): loaded '/var/lib/fprint/skinny/goodixspi/0/7' Success
+Requesting authorization from :1.723 to call method 'VerifyStart' for device 'Goodix Milan-G SPI Fingerprint Sensor'
+Getting authorization to perform Polkit action net.reactivated.fprint.device.verify
+Authorization granted to :1.723 to call method 'VerifyStart' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
+file_storage_print_data_load(): loaded '/var/lib/fprint/skinny/goodixspi/0/7' Success
+start verification device 0 finger right-index-finger
+Updated temperature model after 0.02 seconds, ratio 0.36 -> 0.36, active 1 -> 1, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
+[goodixspi] GX_CAP_NSTATES entering state 0
+[goodixspi] GX_CAP_NSTATES entering state 1
+[goodixspi] GX_CAP_NSTATES entering state 2
+[goodixspi] GX_CAP_NSTATES entering state 3
+[goodixspi] GX_CAP_NSTATES entering state 4
+[goodixspi] GX_CAP_NSTATES entering state 5
+[goodixspi] GX_CAP_NSTATES entering state 6
+[goodixspi] GX_CAP_NSTATES entering state 7
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 8
+[goodixspi] GX_CAP_NSTATES entering state 9
+[goodixspi] GX_CAP_NSTATES entering state 10
+[goodixspi] GX_CAP_NSTATES entering state 11
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 12
+[goodixspi] GX_CAP_NSTATES entering state 13
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 14
+[goodixspi] GX_CAP_NSTATES entering state 16
+[goodixspi] GX_CAP_NSTATES entering state 17
+[goodixspi] GX_CAP_NSTATES entering state 28
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 29
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 30
+[goodixspi] GX_CAP_NSTATES entering state 31
+[goodixspi] GX_CAP_NSTATES entering state 32
+[goodixspi] GX_CAP_NSTATES entering state 33
+[goodixspi] GX_CAP_NSTATES entering state 34
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 35
+[goodixspi] GX_CAP_NSTATES entering state 36
+finger down (0x0126 = 0x0002)
+finger down
+[goodixspi] GX_CAP_NSTATES entering state 39
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 0
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES entering state 1
+[goodixspi] GOODIXSPI_WRTABLE_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 40
+[goodixspi] GX_CAP_NSTATES entering state 41
+[goodixspi] GX_CAP_NSTATES entering state 42
+[goodixspi] GX_CAP_NSTATES entering state 43
+[goodixspi] GX_CAP_NSTATES entering state 44
+[goodixspi] GX_CAP_NSTATES entering state 45
+[goodixspi] GX_CAP_NSTATES entering state 46
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 47
+[goodixspi] GX_CAP_NSTATES entering state 48
+[goodixspi] GX_CAP_NSTATES entering state 49
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 0
+[goodixspi] GOODIXSPI_READ_NSTATES entering state 1
+[goodixspi] GOODIXSPI_READ_NSTATES completed successfully
+[goodixspi] GX_CAP_NSTATES entering state 50
+captured frame: spread 910 (floor 626)
+[goodixspi] GX_CAP_NSTATES entering state 52
+[goodixspi] GX_CAP_NSTATES completed successfully
+verify: best score 0.716 against 32 templates (threshold 0.500)
+Device reported verify result (result: FPI_MATCH_SUCCESS, print: (nil), error: none)
+report_verify_status: result verify-match
+Device reported verify completion (error: none)
+Completing action FPI_DEVICE_ACTION_VERIFY in idle!
+Updated temperature model after 2.46 seconds, ratio 0.36 -> 0.37, active 0 -> 0, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
+verify_cb: result verify-match
+Requesting authorization from :1.723 to call method 'VerifyStop' for device 'Goodix Milan-G SPI Fingerprint Sensor'
+Authorization granted to :1.723 to call method 'VerifyStop' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
+Requesting authorization from :1.723 to call method 'Release' for device 'Goodix Milan-G SPI Fingerprint Sensor'
+Authorization granted to :1.723 to call method 'Release' for device 'Goodix Milan-G SPI Fingerprint Sensor'!
+Device reported close completion (error: none)
+Completing action FPI_DEVICE_ACTION_CLOSE in idle!
+Updated temperature model after 0.00 seconds, ratio 0.37 -> 0.37, active 0 -> 0, FP_TEMPERATURE_WARM -> FP_TEMPERATURE_WARM
 released device 0
