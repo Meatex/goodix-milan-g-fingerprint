@@ -1,9 +1,9 @@
 diff --git i/libfprint/drivers/goodixspi.c w/libfprint/drivers/goodixspi.c
 new file mode 100644
-index 0000000..e5fc7fe
+index 0000000..f230eb2
 --- /dev/null
 +++ w/libfprint/drivers/goodixspi.c
-@@ -0,0 +1,1715 @@
+@@ -0,0 +1,1745 @@
 +/*
 + * Goodix Milan-G SPI driver for libfprint
 + *
@@ -137,6 +137,7 @@ index 0000000..e5fc7fe
 +  guint    flat_n;
 +  guint16 *flat;
 +  gboolean finger12_valid;
++  gint64 lift_started_us;
 +
 +  /* Templates accumulated during an enrolment, one per stage. */
 +  GArray *enrol_templates;
@@ -1201,8 +1202,13 @@ index 0000000..e5fc7fe
 +               * The gate used to require a peak 8% above the floor, which a
 +               * light contact (618 against a 585 floor) never reached, so the
 +               * lift went unnoticed until the finger was pressed again. */
++              if (self->lift_started_us == 0)
++                self->lift_started_us = g_get_monotonic_time ();
++
 +              if (spread <= near_floor ||
-+                  ++self->lift_polls >= GOODIXSPI_LIFT_MAX_POLLS)
++                  ++self->lift_polls >= GOODIXSPI_LIFT_MAX_POLLS ||
++                  g_get_monotonic_time () - self->lift_started_us >
++                  GOODIXSPI_LIFT_MAX_US)
 +                {
 +                  fp_info ("finger off (spread %u, floor %u, peak %u, %d polls)",
 +                           spread, self->spread_floor, self->spread_peak,
@@ -1246,8 +1252,30 @@ index 0000000..e5fc7fe
 +
 +          fp_info ("captured frame: spread %u (floor %u)", spread, self->spread_floor);
 +
-+          /* Keep the samples; conditioning waits for the flat-field
-+           * reference, which the lift polls below are about to supply. */
++          /* A verify has everything it needs the moment the frame is read:
++           * the flat-field reference comes from the stored print or from this
++           * session's earlier captures, so there is nothing to wait for.
++           *
++           * Waiting anyway is what made repeated verification unusable. Each
++           * lift phase costs 14-21 further frame captures, and libfprint's
++           * temperature model counts all of it as active time - a run of ten
++           * verifies reached 147 seconds active, went WARM -> HOT, and
++           * fprintd cancelled the operation out from under itself ("Idle
++           * cancelling on ongoing operation!"). Answer now, and let the
++           * finger leave in its own time. */
++          if (fpi_device_get_current_action (dev) == FPI_DEVICE_ACTION_VERIFY &&
++              self->flat_n > 0)
++            {
++              goodixspi_match_condition (self->pixels12, self->flat,
++                                         &self->last_template);
++              self->have_template = TRUE;
++              fpi_ssm_jump_to_state (ssm, GX_CAP_FDT_DONE);
++              return;
++            }
++
++          /* Enrolment still waits: the lift polls are where the flat-field
++           * reference comes from, and the stages have to be separated by a
++           * real lift anyway. */
 +          memcpy (self->finger12, self->pixels12,
 +                  GOODIXSPI_RAW_WIDTH * GOODIXSPI_RAW_HEIGHT * sizeof (guint16));
 +          self->finger12_valid = TRUE;
@@ -1255,6 +1283,7 @@ index 0000000..e5fc7fe
 +          /* Now poll frames until the finger actually leaves. */
 +          self->capture_purpose = GOODIXSPI_CAPTURE_LIFTCHECK;
 +          self->lift_polls = 0;
++          self->lift_started_us = 0;
 +          fpi_ssm_jump_to_state (ssm, GX_CAP_LIFT_DELAY);
 +          return;
 +        }
@@ -1530,6 +1559,7 @@ index 0000000..e5fc7fe
 +  self->lift_before_down = FALSE;
 +  self->spread_peak = 0;
 +  self->have_template = FALSE;
++  self->lift_started_us = 0;
 +  self->cal_pending = !self->fdt_calibrated;
 +  self->capture_purpose = GOODIXSPI_CAPTURE_ENROL;
 +  self->cal_return_state = GX_CAP_FDT_DOWN_TABLE;
@@ -1721,10 +1751,10 @@ index 0000000..e5fc7fe
 +}
 diff --git i/libfprint/drivers/goodixspi.h w/libfprint/drivers/goodixspi.h
 new file mode 100644
-index 0000000..7b94946
+index 0000000..3d50bb5
 --- /dev/null
 +++ w/libfprint/drivers/goodixspi.h
-@@ -0,0 +1,250 @@
+@@ -0,0 +1,257 @@
 +/*
 + * Goodix Milan-G SPI driver for libfprint
 + *
@@ -1889,6 +1919,13 @@ index 0000000..7b94946
 + * score observed over 320 cross-finger comparisons, which costs about seven
 + * percent of accepts and buys margin against fingers we have not seen. */
 +#define GOODIXSPI_ENROLL_STAGES 25
++
++/* Hard ceiling on a lift phase. The poll count alone was not enough: a finger
++ * resting on the platen keeps every poll "still present", and libfprint's
++ * temperature model counts the whole time as active. Ten verifications in a
++ * row reached 147 seconds of active time, tripped FP_TEMPERATURE_HOT, and
++ * fprintd cancelled the in-flight operation. */
++#define GOODIXSPI_LIFT_MAX_US (4 * G_USEC_PER_SEC)
 +#define GOODIXSPI_MATCH_THRESHOLD 0.50
 +
 +/* Vendor budget between the 0x0054=0x0110 fire and the frame-ready interrupt

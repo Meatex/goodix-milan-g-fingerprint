@@ -75,17 +75,29 @@ echo
 echo "############################################################"
 echo "#  $PRESSES verification attempts."
 echo "#"
-echo "#  Worth trying deliberately:"
-echo "#    - normal presses, to see the typical margin"
-echo "#    - edges and partial contact, to find where it gives out"
-echo "#    - a different finger, which must score BELOW 0.500"
+echo "#  Press the ENROLLED finger normally every time."
+echo "#"
+echo "#  Use normal, well-centred presses for this whole run. The point is"
+echo "#  to measure the everyday margin, and mixing in edge presses or"
+echo "#  another finger makes the summary meaningless - low scores then"
+echo "#  cannot be told apart from genuine ones that struggled."
+echo "#  Test those separately, once the baseline is known."
 echo "############################################################"
 echo
 
 for i in $(seq 1 "$PRESSES"); do
-	echo "--- attempt $i/$PRESSES ---"
-	fprintd-verify "$TARGET_USER" 2>&1 | grep -vE "^Using device|^found"
-	sleep 0.5
+	echo "--- attempt $i/$PRESSES  (press normally; Ctrl+C to stop early) ---"
+	# Bounded: an attempt that never sees a finger must not wedge the run.
+	timeout 25 fprintd-verify "$TARGET_USER" 2>&1 |
+		grep -vE "^Using device|^found"
+	rc=${PIPESTATUS[0]}
+	if [ "$rc" -eq 124 ]; then
+		echo "    (no finger within 25 s - moving on)"
+	fi
+	# Let the sensor cool. Verification is a burst of frame captures and
+	# libfprint counts that as active time; back to back runs previously
+	# reached FP_TEMPERATURE_HOT and fprintd cancelled the operation.
+	sleep 2
 done
 
 exit 0
