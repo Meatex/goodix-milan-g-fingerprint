@@ -1,9 +1,9 @@
 diff --git i/libfprint/drivers/goodixspi.c w/libfprint/drivers/goodixspi.c
 new file mode 100644
-index 0000000..b11ff64
+index 0000000..a42f75b
 --- /dev/null
 +++ w/libfprint/drivers/goodixspi.c
-@@ -0,0 +1,1769 @@
+@@ -0,0 +1,1778 @@
 +/*
 + * Goodix Milan-G SPI driver for libfprint
 + *
@@ -1755,9 +1755,18 @@ index 0000000..b11ff64
 +   *     gallery of 10: 63%     gallery of 20: 90%
 +   *     gallery of 12: 64%     gallery of 23: 100%
 +   *
-+   * Below about twenty the sensor is unreliable; the vendor's own engine
-+   * accumulates up to forty. Twenty-five is the compromise: it sits on the
-+   * plateau with margin, at the cost of a long enrolment. */
++   * Below about twenty the sensor is unreliable, and the vendor's own engine
++   * accumulates up to forty. Twenty-five was the first choice and measured
++   * about 60-80% in live use - the offline curve is optimistic because its
++   * probes came from the same sitting as the enrolment, with the same skin
++   * condition and pressing habits. Thirty-two buys more coverage for the
++   * presses that land somewhere the gallery has never seen.
++   *
++   * Raising it further is the obvious lever but not a free one: every stage
++   * is a press the user has to make. The vendor gets to forty by continuing
++   * to learn during normal use, which libfprint does not offer - a driver
++   * cannot persist a template from a verification, since fprintd owns
++   * storage and FP_DEVICE_FEATURE_UPDATE_PRINT applies to enrolment only. */
 +  dev_class->nr_enroll_stages = GOODIXSPI_ENROLL_STAGES;
 +
 +  dev_class->open = goodixspi_dev_open;
@@ -1775,7 +1784,7 @@ index 0000000..b11ff64
 +}
 diff --git i/libfprint/drivers/goodixspi.h w/libfprint/drivers/goodixspi.h
 new file mode 100644
-index 0000000..3d50bb5
+index 0000000..507e4e7
 --- /dev/null
 +++ w/libfprint/drivers/goodixspi.h
 @@ -0,0 +1,257 @@
@@ -1942,7 +1951,7 @@ index 0000000..3d50bb5
 + * behind both numbers. The threshold sits 0.06 above the highest impostor
 + * score observed over 320 cross-finger comparisons, which costs about seven
 + * percent of accepts and buys margin against fingers we have not seen. */
-+#define GOODIXSPI_ENROLL_STAGES 25
++#define GOODIXSPI_ENROLL_STAGES 32
 +
 +/* Hard ceiling on a lift phase. The poll count alone was not enough: a finger
 + * resting on the platen keeps every poll "still present", and libfprint's
