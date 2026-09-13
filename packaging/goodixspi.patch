@@ -1,9 +1,9 @@
 diff --git i/libfprint/drivers/goodixspi.c w/libfprint/drivers/goodixspi.c
 new file mode 100644
-index 0000000..5da0c09
+index 0000000..37cb268
 --- /dev/null
 +++ w/libfprint/drivers/goodixspi.c
-@@ -0,0 +1,1780 @@
+@@ -0,0 +1,1708 @@
 +/*
 + * Goodix Milan-G SPI driver for libfprint
 + *
@@ -1395,87 +1395,15 @@ index 0000000..5da0c09
 +
 +static void goodixspi_start_capture (FpiDeviceGoodixSpi *self);
 +
-+/* Stored print layout: the templates, plus the flat-field reference they were
-+ * conditioned against.
-+ *
-+ * The reference has to travel with the print. It is learned from clear-platen
-+ * frames during enrolment and lost when the device closes, so without it the
-+ * first verify after a reboot would correct against nothing - and an
-+ * uncorrected frame does not merely score lower, it scores ~0.8 against
-+ * everything, including other people's fingers. */
-+static GVariant *
-+goodixspi_print_to_variant (GArray *templates, const guint16 *flat, guint flat_n)
-+{
-+  GVariantBuilder builder;
-+  GVariant *flat_blob;
-+
-+  g_variant_builder_init (&builder, G_VARIANT_TYPE ("a(uay)"));
-+  for (guint i = 0; i < templates->len; i++)
-+    {
-+      GoodixSpiTemplate *t = &g_array_index (templates, GoodixSpiTemplate, i);
-+      GVariant *blob = g_variant_new_fixed_array (G_VARIANT_TYPE_BYTE, t->px,
-+                                                  GOODIXSPI_MATCH_NPX,
-+                                                  sizeof (gint8));
-+
-+      g_variant_builder_add (&builder, "(u@ay)", GOODIXSPI_TEMPLATE_MAGIC, blob);
-+    }
-+
-+  flat_blob = g_variant_new_fixed_array (G_VARIANT_TYPE_UINT16,
-+                                         flat_n ? flat : NULL,
-+                                         flat_n ? GOODIXSPI_MATCH_NPX : 0,
-+                                         sizeof (guint16));
-+
-+  return g_variant_new ("(a(uay)@aq)", &builder, flat_blob);
-+}
-+
++/* Stored-print encoding lives in goodixspi_match.c so that the round-trip
++ * test covers the code that runs; these are just the FpPrint wrappers. */
 +static GArray *
 +goodixspi_templates_from_print (FpPrint *print, guint16 *flat_out, guint *flat_n_out)
 +{
 +  g_autoptr(GVariant) data = NULL;
-+  g_autoptr(GVariantIter) iter = NULL;
-+  g_autoptr(GVariant) flat_blob = NULL;
-+  GArray *out;
-+  guint32 magic;
-+  GVariant *blob;
 +
 +  g_object_get (print, "fpi-data", &data, NULL);
-+  if (data == NULL || !g_variant_is_of_type (data, G_VARIANT_TYPE ("(a(uay)aq)")))
-+    return NULL;
-+
-+  out = g_array_new (FALSE, FALSE, sizeof (GoodixSpiTemplate));
-+  g_variant_get (data, "(a(uay)@aq)", &iter, &flat_blob);
-+
-+  if (flat_out && flat_n_out)
-+    {
-+      gsize len = 0;
-+      const guint16 *px = g_variant_get_fixed_array (flat_blob, &len,
-+                                                     sizeof (guint16));
-+
-+      *flat_n_out = 0;
-+      if (len == GOODIXSPI_MATCH_NPX)
-+        {
-+          memcpy (flat_out, px, GOODIXSPI_MATCH_NPX * sizeof (guint16));
-+          *flat_n_out = 1;
-+        }
-+    }
-+
-+  while (g_variant_iter_next (iter, "(u@ay)", &magic, &blob))
-+    {
-+      gsize len = 0;
-+      const gint8 *px = g_variant_get_fixed_array (blob, &len, sizeof (gint8));
-+      GoodixSpiTemplate t;
-+
-+      if (magic == GOODIXSPI_TEMPLATE_MAGIC && len == GOODIXSPI_MATCH_NPX)
-+        {
-+          memcpy (t.px, px, GOODIXSPI_MATCH_NPX);
-+          g_array_append_val (out, t);
-+        }
-+      g_variant_unref (blob);
-+    }
-+
-+  if (out->len == 0)
-+    g_clear_pointer (&out, g_array_unref);
-+  return out;
++  return goodixspi_templates_deserialise (data, flat_out, flat_n_out);
 +}
 +
 +static void
@@ -1501,8 +1429,8 @@ index 0000000..5da0c09
 +    fpi_print_set_type (print, FPI_PRINT_RAW);
 +    fpi_print_set_device_stored (print, FALSE);
 +    g_object_set (print, "fpi-data",
-+                  goodixspi_print_to_variant (self->enrol_templates,
-+                                              self->flat, self->flat_n), NULL);
++                  goodixspi_templates_serialise (self->enrol_templates,
++                                                 self->flat, self->flat_n), NULL);
 +    g_clear_pointer (&self->enrol_templates, g_array_unref);
 +    fpi_device_enroll_complete (dev, g_object_ref (print), NULL);
 +  }
@@ -2042,10 +1970,10 @@ index 0000000..7b94946
 +};
 diff --git i/libfprint/drivers/goodixspi_match.c w/libfprint/drivers/goodixspi_match.c
 new file mode 100644
-index 0000000..2655faa
+index 0000000..b0d6766
 --- /dev/null
 +++ w/libfprint/drivers/goodixspi_match.c
-@@ -0,0 +1,317 @@
+@@ -0,0 +1,401 @@
 +/*
 + * Goodix Milan-G correlation matcher
 + * Copyright (C) 2026
@@ -2363,12 +2291,96 @@ index 0000000..2655faa
 +    }
 +  return best;
 +}
++
++/* ---- stored-print encoding ----
++ *
++ * Kept here rather than in the driver so the round-trip test exercises the
++ * functions that actually run. An earlier test validated a hand-copied
++ * replica of this encoding instead, which is how a malformed type string
++ * ("a(u@ay)" is a valid format string but not a valid type string) reached a
++ * build at all.
++ */
++
++GVariant *
++goodixspi_templates_serialise (GArray *templates, const guint16 *flat, guint flat_n)
++{
++  GVariantBuilder builder;
++  GVariant *flat_blob;
++
++  g_variant_builder_init (&builder, G_VARIANT_TYPE ("a(uay)"));
++  for (guint i = 0; i < templates->len; i++)
++    {
++      GoodixSpiTemplate *t = &g_array_index (templates, GoodixSpiTemplate, i);
++      GVariant *blob = g_variant_new_fixed_array (G_VARIANT_TYPE_BYTE, t->px,
++                                                  GOODIXSPI_MATCH_NPX,
++                                                  sizeof (gint8));
++
++      g_variant_builder_add (&builder, "(u@ay)", GOODIXSPI_TEMPLATE_MAGIC, blob);
++    }
++
++  flat_blob = g_variant_new_fixed_array (G_VARIANT_TYPE_UINT16,
++                                         flat_n ? flat : NULL,
++                                         flat_n ? GOODIXSPI_MATCH_NPX : 0,
++                                         sizeof (guint16));
++
++  return g_variant_new ("(a(uay)@aq)", &builder, flat_blob);
++}
++
++GArray *
++goodixspi_templates_deserialise (GVariant *data, guint16 *flat_out, guint *flat_n_out)
++{
++  g_autoptr(GVariantIter) iter = NULL;
++  g_autoptr(GVariant) flat_blob = NULL;
++  GArray *out;
++  guint32 magic;
++  GVariant *blob;
++
++  if (flat_n_out)
++    *flat_n_out = 0;
++
++  if (data == NULL || !g_variant_is_of_type (data, G_VARIANT_TYPE ("(a(uay)aq)")))
++    return NULL;
++
++  out = g_array_new (FALSE, FALSE, sizeof (GoodixSpiTemplate));
++  g_variant_get (data, "(a(uay)@aq)", &iter, &flat_blob);
++
++  if (flat_out && flat_n_out)
++    {
++      gsize len = 0;
++      const guint16 *px = g_variant_get_fixed_array (flat_blob, &len,
++                                                     sizeof (guint16));
++
++      if (len == GOODIXSPI_MATCH_NPX)
++        {
++          memcpy (flat_out, px, GOODIXSPI_MATCH_NPX * sizeof (guint16));
++          *flat_n_out = 1;
++        }
++    }
++
++  while (g_variant_iter_next (iter, "(u@ay)", &magic, &blob))
++    {
++      gsize len = 0;
++      const gint8 *px = g_variant_get_fixed_array (blob, &len, sizeof (gint8));
++      GoodixSpiTemplate t;
++
++      if (magic == GOODIXSPI_TEMPLATE_MAGIC && len == GOODIXSPI_MATCH_NPX)
++        {
++          memcpy (t.px, px, GOODIXSPI_MATCH_NPX);
++          g_array_append_val (out, t);
++        }
++      g_variant_unref (blob);
++    }
++
++  if (out->len == 0)
++    g_clear_pointer (&out, g_array_unref);
++  return out;
++}
 diff --git i/libfprint/drivers/goodixspi_match.h w/libfprint/drivers/goodixspi_match.h
 new file mode 100644
-index 0000000..e1ae6fb
+index 0000000..a0b093e
 --- /dev/null
 +++ w/libfprint/drivers/goodixspi_match.h
-@@ -0,0 +1,106 @@
+@@ -0,0 +1,136 @@
 +/*
 + * Goodix Milan-G correlation matcher
 + * Copyright (C) 2026
@@ -2461,6 +2473,36 @@ index 0000000..e1ae6fb
 + */
 +gdouble goodixspi_match_score (const GoodixSpiTemplate *probe,
 +                               const GoodixSpiTemplate *gallery);
++
++/**
++ * goodixspi_templates_serialise:
++ * @templates: array of GoodixSpiTemplate
++ * @flat: the flat-field reference they were conditioned against, or NULL
++ * @flat_n: number of frames accumulated into @flat; 0 means none
++ *
++ * Returns: (transfer floating): the stored-print payload.
++ *
++ * The reference travels with the templates deliberately. It is learned from
++ * clear-platen frames during enrolment and lost when the device closes, and
++ * an uncorrected frame does not merely score lower - it scores around 0.8
++ * against everything, including other people's fingers.
++ */
++GVariant *goodixspi_templates_serialise (GArray        *templates,
++                                         const guint16 *flat,
++                                         guint          flat_n);
++
++/**
++ * goodixspi_templates_deserialise:
++ * @data: payload previously produced by goodixspi_templates_serialise()
++ * @flat_out: (out) (optional): receives the flat-field reference
++ * @flat_n_out: (out) (optional): set to 1 if a reference was present, else 0
++ *
++ * Returns: (transfer full) (nullable): the templates, or NULL if @data is not
++ * a payload this driver wrote.
++ */
++GArray *goodixspi_templates_deserialise (GVariant *data,
++                                         guint16  *flat_out,
++                                         guint    *flat_n_out);
 +
 +/**
 + * goodixspi_match_best:
