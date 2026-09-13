@@ -1,9 +1,9 @@
 diff --git i/libfprint/drivers/goodixspi.c w/libfprint/drivers/goodixspi.c
 new file mode 100644
-index 0000000..f230eb2
+index 0000000..b11ff64
 --- /dev/null
 +++ w/libfprint/drivers/goodixspi.c
-@@ -0,0 +1,1745 @@
+@@ -0,0 +1,1769 @@
 +/*
 + * Goodix Milan-G SPI driver for libfprint
 + *
@@ -139,8 +139,17 @@ index 0000000..f230eb2
 +  gboolean finger12_valid;
 +  gint64 lift_started_us;
 +
-+  /* Templates accumulated during an enrolment, one per stage. */
-+  GArray *enrol_templates;
++  /* Raw sample buffers captured during an enrolment, one per stage.
++   *
++   * They are kept raw and conditioned together at the end, against the final
++   * flat-field reference. Conditioning each as it arrived meant stage 1 was
++   * corrected with a one-frame reference (or none) while stage 25 had a
++   * twenty-five frame average, and verification then compared against that
++   * final average - so most of the gallery had been corrected differently
++   * from the probe. Correlation punishes that directly: it showed up as
++   * genuine presses scoring 0.29-0.68 where the offline study, which
++   * conditioned everything identically, predicted ~0.8. */
++  GPtrArray *enrol_frames;
 +  /* Why the current capture is running: submit it, learn the clear-platen
 +   * reference, or test whether the finger has gone. */
 +  gint     capture_purpose;
@@ -1229,16 +1238,13 @@ index 0000000..f230eb2
 +                        self->flat[i] = (guint16) (self->flat_acc[i] / self->flat_n);
 +                    }
 +
++                  /* The frame stays raw: the whole gallery is conditioned
++                   * together once enrolment finishes, against the final
++                   * reference. */
 +                  if (self->finger12_valid)
 +                    {
-+                      goodixspi_match_condition (self->finger12,
-+                                                 self->flat_n ? self->flat : NULL,
-+                                                 &self->last_template);
 +                      self->have_template = TRUE;
 +                      self->finger12_valid = FALSE;
-+                      if (self->flat_n == 0)
-+                        fp_warn ("no clear-platen reference yet; this sample is "
-+                                 "uncorrected and will match poorly");
 +                    }
 +
 +                  fpi_ssm_jump_to_state (ssm, GX_CAP_FDT_DONE);
@@ -1439,13 +1445,14 @@ index 0000000..f230eb2
 +goodixspi_enroll_stage_done (FpiDeviceGoodixSpi *self)
 +{
 +  FpDevice *dev = FP_DEVICE (self);
++  gsize nbytes = GOODIXSPI_RAW_WIDTH * GOODIXSPI_RAW_HEIGHT * sizeof (guint16);
 +
-+  g_array_append_val (self->enrol_templates, self->last_template);
++  g_ptr_array_add (self->enrol_frames, g_memdup2 (self->finger12, nbytes));
 +  self->have_template = FALSE;
 +
-+  fpi_device_enroll_progress (dev, self->enrol_templates->len, NULL, NULL);
++  fpi_device_enroll_progress (dev, self->enrol_frames->len, NULL, NULL);
 +
-+  if (self->enrol_templates->len < (guint) GOODIXSPI_ENROLL_STAGES)
++  if (self->enrol_frames->len < (guint) GOODIXSPI_ENROLL_STAGES)
 +    {
 +      goodixspi_start_capture (self);
 +      return;
@@ -1453,14 +1460,31 @@ index 0000000..f230eb2
 +
 +  {
 +    FpPrint *print = NULL;
++    g_autoptr(GArray) templates =
++      g_array_new (FALSE, FALSE, sizeof (GoodixSpiTemplate));
++
++    /* Condition the whole gallery now, against one reference: the final
++     * accumulated flat field, which is also what gets stored and what every
++     * later verification will correct its probe with. */
++    for (guint i = 0; i < self->enrol_frames->len; i++)
++      {
++        GoodixSpiTemplate t;
++
++        goodixspi_match_condition (g_ptr_array_index (self->enrol_frames, i),
++                                   self->flat_n ? self->flat : NULL, &t);
++        g_array_append_val (templates, t);
++      }
++
++    fp_info ("enrolment complete: %u templates conditioned against a "
++             "%u-frame flat-field reference", templates->len, self->flat_n);
 +
 +    fpi_device_get_enroll_data (dev, &print);
 +    fpi_print_set_type (print, FPI_PRINT_RAW);
 +    fpi_print_set_device_stored (print, FALSE);
 +    g_object_set (print, "fpi-data",
-+                  goodixspi_templates_serialise (self->enrol_templates,
++                  goodixspi_templates_serialise (templates,
 +                                                 self->flat, self->flat_n), NULL);
-+    g_clear_pointer (&self->enrol_templates, g_array_unref);
++    g_clear_pointer (&self->enrol_frames, g_ptr_array_unref);
 +    fpi_device_enroll_complete (dev, g_object_ref (print), NULL);
 +  }
 +}
@@ -1516,7 +1540,7 @@ index 0000000..f230eb2
 +
 +  if (error)
 +    {
-+      g_clear_pointer (&self->enrol_templates, g_array_unref);
++      g_clear_pointer (&self->enrol_frames, g_ptr_array_unref);
 +      if (action == FPI_DEVICE_ACTION_ENROLL)
 +        fpi_device_enroll_complete (dev, NULL, error);
 +      else if (action == FPI_DEVICE_ACTION_VERIFY)
@@ -1599,8 +1623,8 @@ index 0000000..f230eb2
 +{
 +  FpiDeviceGoodixSpi *self = FPI_DEVICE_GOODIXSPI (dev);
 +
-+  g_clear_pointer (&self->enrol_templates, g_array_unref);
-+  self->enrol_templates = g_array_new (FALSE, FALSE, sizeof (GoodixSpiTemplate));
++  g_clear_pointer (&self->enrol_frames, g_ptr_array_unref);
++  self->enrol_frames = g_ptr_array_new_with_free_func (g_free);
 +  goodixspi_start_capture (self);
 +}
 +
@@ -1699,7 +1723,7 @@ index 0000000..f230eb2
 +  g_clear_pointer (&self->finger12, g_free);
 +  g_clear_pointer (&self->flat_acc, g_free);
 +  g_clear_pointer (&self->flat, g_free);
-+  g_clear_pointer (&self->enrol_templates, g_array_unref);
++  g_clear_pointer (&self->enrol_frames, g_ptr_array_unref);
 +
 +  G_OBJECT_CLASS (fpi_device_goodixspi_parent_class)->finalize (object);
 +}
