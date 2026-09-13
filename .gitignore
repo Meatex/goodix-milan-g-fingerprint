@@ -8,3 +8,28 @@ libfprint/
 # evidence base, but never redistribute them: reverse engineering for
 # interoperability is protected, republishing the vendor blob is not.
 vendor/
+
+# makepkg scratch and outputs. The deliverable is goodixspi.patch plus the
+# PKGBUILD; the package is rebuilt from those in about 75 seconds.
+packaging/pkg/
+packaging/src/
+packaging/*.pkg.tar.zst
+packaging/libfprint-v*.tar.gz
+
+# Compiled analysis tools, rebuilt by tools/build-*.sh
+tools/img_match
+tools/ncc_match
+
+# Superseded capture sets from the reverse-engineering phase. Kept on disk
+# locally, but the conclusions they informed were either overturned or are
+# reproduced by the sets that remain tracked:
+#   phase6  the insecure 264x264 resample, cited in goodixspi.c
+#   phase7  flat-field necessity, cited in goodixspi_match.h
+#   phase8  scrambler proven inert on hardware
+#   phase10 accuracy, threshold and impostor evidence, cited in goodixspi.h
+phase1/
+phase2/
+phase4/
+phase5/
+phase9/
+phase11/
