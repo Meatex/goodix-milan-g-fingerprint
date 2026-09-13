@@ -30,9 +30,17 @@ fi
 
 TARGET_USER="${SUDO_USER:-$USER}"
 
-if ! fprintd-list "$TARGET_USER" 2>/dev/null | grep -q "Fingers enrolled"; then
+# Match the enumerated finger lines (" - #0: right-index-finger") rather than
+# any prose. An earlier version grepped for "Fingers enrolled", a string this
+# fprintd never prints, so the check failed for users who were enrolled.
+if ! fprintd-list "$TARGET_USER" 2>/dev/null | grep -qE '^[[:space:]]*-[[:space:]]*#[0-9]+:'; then
 	echo "No enrolled fingerprints for $TARGET_USER." >&2
-	echo "Run 'sudo fprintd-enroll $TARGET_USER' and 'fprintd-verify' first." >&2
+	echo >&2
+	echo "fprintd-list said:" >&2
+	fprintd-list "$TARGET_USER" 2>&1 | sed 's/^/    /' >&2
+	echo >&2
+	echo "Enrol with:  sudo /home/skinny/Projects/fingerprint/RUN-ENROLL-DEBUG.sh" >&2
+	echo "then check:  fprintd-verify" >&2
 	exit 1
 fi
 
