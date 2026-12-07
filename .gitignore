@@ -1,43 +1,24 @@
-phase0/
-__pycache__/
-
-# Upstream clone, re-obtainable with git clone; the deliverable is the patch.
-libfprint/
-
-# Proprietary Goodix/ASUS Windows driver binaries. Kept locally as the RE
-# evidence base, but never redistribute them: reverse engineering for
-# interoperability is protected, republishing the vendor blob is not.
-vendor/
-
-# makepkg scratch and outputs. The deliverable is goodixspi.patch plus the
-# PKGBUILD; the package is rebuilt from those in about 75 seconds.
+# makepkg scratch and outputs; install.sh rebuilds the package from the
+# PKGBUILD and goodixspi.patch.
 packaging/pkg/
 packaging/src/
 packaging/*.pkg.tar.zst
 packaging/libfprint-v*.tar.gz
 
-# Compiled analysis tools, rebuilt by tools/build-*.sh
-tools/img_match
-tools/ncc_match
-
-# Superseded capture sets from the reverse-engineering phase. Kept on disk
-# locally, but the conclusions they informed were either overturned or are
-# reproduced by the sets that remain tracked:
-#   phase6  the insecure 264x264 resample, cited in goodixspi.c
-#   phase7  flat-field necessity, cited in goodixspi_match.h
-#   phase8  scrambler proven inert on hardware
-#   phase10 accuracy, threshold and impostor evidence, cited in goodixspi.h
-phase1/
-phase2/
-phase4/
-phase5/
-phase9/
-phase11/
-
-# Raw sensor frames and images rendered from them are fingerprints (the
-# owner's and a second person's impostor presses). Never publish biometrics;
-# they stay on disk locally. Study reports (study.txt) remain tracked.
+# Reverse-engineering material that lives only in the original working copy
+# (it is in git history up to the commit that untracked it). Not needed to
+# install. Raw frames are fingerprints and the vendor files are proprietary:
+# never publish either.
+libfprint/
+vendor/
+docs/
+probe/
+research/
+tools/
+phase*/
+RUN-*.sh
 *.bin
 *.pgm
 *.png
 *.jpg
+__pycache__/

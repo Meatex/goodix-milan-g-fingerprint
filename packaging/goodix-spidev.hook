@@ -8,4 +8,4 @@ Target = libfprint-git
 [Action]
 Description = Warning about Goodix Milan-G fingerprint driver being replaced...
 When = PostTransaction
-Exec = /bin/sh -c 'echo "==> WARNING: a stock libfprint package has been installed, replacing libfprint-goodixspi." >&2; echo "==> The Goodix GXFP3200 fingerprint sensor will stop working until you" >&2; echo "==> rebuild and reinstall libfprint-goodixspi (see its packaging/README.md)." >&2; echo "==> Note: omarchy setup security fingerprint installs libfprint-git and will do this." >&2'
+Exec = /bin/sh -c 'echo "==> WARNING: a stock libfprint package has been installed, replacing libfprint-goodixspi." >&2; echo "==> The Goodix GXFP3200 fingerprint sensor will stop working until you" >&2; echo "==> rerun install.sh from the goodix-milan-g-fingerprint repo." >&2; echo "==> Note: omarchy setup security fingerprint installs libfprint-git and will do this." >&2'

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Wire fingerprint auth into sudo, polkit and the Omarchy lock screen.
 #
-#     sudo ~/Projects/fingerprint/packaging/setup-pam-fingerprint.sh
+#     sudo packaging/setup-pam-fingerprint.sh     (install.sh runs this for you)
 #
 # This is the PAM half of `omarchy setup security fingerprint`, replicated
 # faithfully (same stacks, same clamshell gate, same ordering). The wizard
@@ -39,7 +39,7 @@ if ! fprintd-list "$TARGET_USER" 2>/dev/null | grep -qE '^[[:space:]]*-[[:space:
 	echo "fprintd-list said:" >&2
 	fprintd-list "$TARGET_USER" 2>&1 | sed 's/^/    /' >&2
 	echo >&2
-	echo "Enrol with:  sudo /home/skinny/Projects/fingerprint/RUN-ENROLL-DEBUG.sh" >&2
+	echo "Enrol with:  sudo $(dirname "$(readlink -f "$0")")/../enroll.sh" >&2
 	echo "then check:  fprintd-verify" >&2
 	exit 1
 fi
