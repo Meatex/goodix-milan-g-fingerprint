@@ -8,6 +8,11 @@ cc -O2 -g -o /tmp/test_template_io "$PROJ/tools/test_template_io.c" \
   "$D/goodixspi_match.c" -I"$D" $(pkg-config --cflags --libs glib-2.0) -lm
 /tmp/test_template_io
 
+# OTP and finger-detect arithmetic, pinned to tables verified on hardware.
+cc -O2 -g -Wall -o /tmp/test_fdt "$PROJ/tools/test_fdt.c" \
+  "$D/goodixspi_fdt.c" -I"$D" $(pkg-config --cflags --libs glib-2.0)
+/tmp/test_fdt
+
 # Device construction. A malformed driver class aborts fprintd at startup for
 # every reader on the machine, so this must run before any install.
 cc -O1 -o /tmp/test_enumerate "$PROJ/tools/test_enumerate.c" \

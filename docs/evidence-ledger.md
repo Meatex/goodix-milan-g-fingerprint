@@ -82,6 +82,14 @@ concrete, addressed, software-only explanation for a hardware fact the task list
 | A corrected up-transform (`postprocess_up`, matching `0x18000aebc` phase 1+2) was written and probed (`probe/fdt_up_fixed.py`, commits `9710a68`/`8d6ed34`) | — (found via `git log`, not present in any doc) | **ASSUMED — recovered but never validated, and never merged** | `probe/fdt_up_fixed.py:47-81` implements the offset+scale+phase-2 formula. `git log --oneline` shows these commits (`9710a68`, `8d6ed34`) land, then the project moves directly on to the minutiae/matching investigation (`fc4630a`, `9391ecb`, …) with no later commit reporting a hold-vs-lift result from this probe. The shipped driver (goodixspi.c) still uses the down-transform for both directions today and does not use the FDT-up interrupt at all in production — it uses spread-based lift detection instead (§6 below). **Verification:** run `probe/fdt_up_fixed.py` and confirm no spurious `0x0200` while holding, exactly one on release, before concluding either "software bug" or "weak AFE" |
 | The driver's top-of-file comment "There is no OTP read, no calibration and no finger-detect (FDT) command implemented" | goodixspi.c:29-33 | **CONTRADICTED by the rest of the same file** | The file has a full FDT subsystem: `GOODIXSPI_FDT_CHANNELS`, `GOODIXSPI_REG_FDT_BASE`, `GOODIXSPI_REG_FDT_THRESH0`, `GOODIXSPI_CMD_FDT_BASE_START`, an entire calibration state chain (`GX_CAP_CAL_*`), and down/up arm state groups (`GX_CAP_FDT_DOWN_*`/`GX_CAP_FDT_UP_*`) — goodixspi.h:104-125, goodixspi.c capture-handler states. up-path-2.md §5 item 4 flagged this exact staleness independently; re-confirmed here by reading the current file, not by taking that report's word for it |
 
+### 5a. Resolution (phase12)
+
+| Claim | Status | Evidence |
+|---|---|---|
+| The vendor-exact down→up sequence with this unit's OTP (`fdtth = 0x39`) detects both press and lift correctly | **CONFIRMED-HW** | `probe/fdt_otp.py`, `phase12/fdt-otp.txt`: 0 idle down events in 16 s; 4/4 presses detected; 0 spurious finger-up events across 4 × 6 s holds; 4/4 lifts reported 428-669 ms after the lift prompt, each confirmed by a following frame at the clear-platen spread (589-594 vs floor 586). Both vendor up-table builders worked (`Milan_GetFdtUpReg` and `Milan_FDTUpBaseCalib`, 2 cycles each). |
+| `0x00C8` reads `0x0000` | **CONTRADICTED** (when read as the vendor reads it) | Right after a finger-down it read `0x035A`, `0x038B`, `0x03C9`, `0x03FF`. |
+| Which single deviation caused the old 23 ms artifact | OPEN | The probe changed all of them at once (OTP merge, up transform with offset, touch flags, write order, channels 10/11). The driver ports the full vendor sequence, so attribution does not affect it. Full sequence and addresses: `docs/up-path-otp.md`. |
+
 ---
 
 ## 6. Lift/finger-up detection actually used in production: frame-spread, not FDT
@@ -179,12 +187,10 @@ appear, correctly-valued, in our tables:
 - The interrupt model (GPIO edge only, cause always read from `0x0126`, no polling loop except the
   6-attempt wake handshake on `0x000E`) — independently re-confirmed by capture-review.md §4 against
   both `GxG_InterruptIrq` and the F equivalent. CONFIRMED-BIN.
-- OTP is safe to skip for transport/image acquisition; its only effects are the `0x005C` gain
-  override, the `0x0082` high-byte FDT threshold, and a host-side struct never sent to the chip —
-  re-confirmed by re-reading `Milan_CheckSensor` (`0x18000b0a8`) directly. CONFIRMED-BIN. Our driver
-  does not read OTP (goodixspi.c top-of-file comment, now stale re: FDT but still correct re: OTP)
-  and therefore always takes the `fdtth==0`/`gain==0` default branches — consistent with the observed
-  `write16(0x0082,...)` merges never firing in our driver.
+- OTP's only effects are the `0x005C` gain override, the `0x0082` high-byte FDT threshold, and a
+  host-side struct never sent to the chip — re-confirmed by re-reading `Milan_CheckSensor`
+  (`0x18000b0a8`) directly. CONFIRMED-BIN. Skipping it is safe for image transport but **not** for
+  finger detection (§5a); the driver now reads it (`goodixspi_fdt.c`, `GX_CAP_OTP_*`).
 - `0x0220` (DAC) is confirmed **absent** from the G image-mode table entirely — it is only ever
   touched by FDT arm/calibration code — which is the direct, binary-level explanation for the
   measured fact "sweeping DAC 0x0220 barely changes anything" (image-pipeline.md §6). CONFIRMED-BIN,

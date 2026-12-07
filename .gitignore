@@ -33,3 +33,11 @@ phase4/
 phase5/
 phase9/
 phase11/
+
+# Raw sensor frames and images rendered from them are fingerprints (the
+# owner's and a second person's impostor presses). Never publish biometrics;
+# they stay on disk locally. Study reports (study.txt) remain tracked.
+*.bin
+*.pgm
+*.png
+*.jpg

@@ -4,7 +4,7 @@
 
 pkgname=libfprint-goodixspi
 pkgver=1.94.100
-pkgrel=1
+pkgrel=5
 pkgdesc="libfprint with Goodix Milan-G (GXFP3200) SPI fingerprint driver"
 arch=('x86_64')
 url="https://gitlab.freedesktop.org/libfprint/libfprint"
@@ -18,10 +18,15 @@ conflicts=('libfprint')
 depends=('glib2' 'libgusb' 'pixman' 'nss' 'openssl')
 # gtk-doc is deliberately absent: the build sets -Ddoc=false.
 makedepends=('meson' 'ninja' 'gobject-introspection' 'python-cairo')
-install=
+# Restarts a running fprintd on upgrade: it keeps the old driver mapped
+# otherwise, and an old instance can hold the reader claimed.
+install=libfprint-goodixspi.install
 
 # The spidev binding rule is NOT shipped here: libfprint generates it from the
 # driver's own id_table and installs it as /usr/lib/udev/rules.d/70-libfprint-2.rules.
+# The patch makes the generator match "acpi:<HID>:*": this sensor's modalias
+# carries a compatible-ID suffix ("acpi:GXFP3200:GXFP3200:"), so the stock exact
+# match never fired, spidev was never loaded, and the reader vanished on reboot.
 source=(
     "https://gitlab.freedesktop.org/libfprint/libfprint/-/archive/v${pkgver}/libfprint-v${pkgver}.tar.gz"
     'goodixspi.patch'

@@ -8,9 +8,10 @@
 # goes to the journal inside fprintd's service, so a normal fprintd-verify run
 # shows none of it. This surfaces those scores next to each result.
 #
-# What to do with the numbers: the accept threshold is 0.50, and the highest
-# impostor score measured over 320 cross-finger comparisons was 0.438. A good
-# press should land well clear of 0.50. If rejected genuine presses cluster
+# What to do with the numbers: the accept threshold is 0.55, and the highest
+# impostor score measured at the driver's capture gain was 0.490 (one of the
+# user's own other fingers, phase14). A good
+# press should land well clear of 0.55. If rejected genuine presses cluster
 # just below it, the gallery needs more coverage rather than the threshold
 # needing lowering - lowering it eats directly into the margin that keeps
 # other fingers out.
@@ -47,7 +48,7 @@ cleanup() {
 				if (NR == 0) { print "  no scores captured"; exit }
 				printf "  %d presses, lowest %.3f, median %.3f, highest %.3f, mean %.3f\n",
 				       NR, s[1], s[int((NR+1)/2)], s[NR], total/NR
-				printf "  threshold is 0.500; highest impostor ever measured 0.438\n"
+				printf "  threshold is 0.550; highest impostor measured 0.490 (phase14, OTP gain)\n"
 			}'
 	chown -R "$TARGET_USER" "$OUT" 2>/dev/null
 }
@@ -67,7 +68,7 @@ journalctl -u fprintd -f -n 0 --output=cat >"$OUT/verify-journal.txt" 2>&1 &
 TAIL_PID=$!
 
 tail -f "$OUT/verify-journal.txt" 2>/dev/null |
-	grep --line-buffered -E "best score|finger off|no clear-platen" |
+	grep --line-buffered -E "best score|finger off|already on|empty|stored print" |
 	sed -u 's/^/    [driver] /' &
 TAIL_PID2=$!
 

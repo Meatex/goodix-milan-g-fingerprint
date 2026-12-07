@@ -25,6 +25,18 @@ sudo pacman -U libfprint-goodixspi-*.pkg.tar.zst
 sudo systemctl restart fprintd
 ```
 
+Upgrading from `pkgrel` 2 or earlier: the driver now captures at the
+sensor's own OTP gain, so prints enrolled before are rejected (fprintd
+reports a data error and PAM falls through to the password). Delete and
+re-enrol: `fprintd-delete $USER`, then the steps below.
+
+If an earlier setup left `/etc/udev/rules.d/60-goodix-spidev.rules` behind,
+remove it; the packaged rule replaces it:
+
+```bash
+sudo rm /etc/udev/rules.d/60-goodix-spidev.rules
+```
+
 Then enrol and verify:
 
 ```bash
@@ -65,18 +77,27 @@ vendor's own engine works.
 
 ## Measured accuracy
 
-At the shipped threshold of 0.50, with a 32-template gallery:
+At the shipped threshold of **0.55**, with a 32-template gallery. Best score
+from one of the enrolled user's other fingers (the hard impostor case):
 
 ```
-genuine presses     0.62 .. 0.81      (7 of 8 accepted in live use)
-own other fingers   max 0.438
-another person      max 0.374
+                        gain 0x0080          OTP gain 0xE0 (driver)
+phase10 / phase13       0.438                0.451
+phase14, paired         0.516                0.490
+another person          0.374                not measured
+live genuine verifies   0.62 .. 0.81         0.42 .. 0.82 (7/10 at 0.50, 6/10 at 0.55)
 ```
 
-704 cross-finger comparisons, zero false accepts. By the rule of three that
-bounds the false-accept rate to roughly under 0.4% - a ceiling from a sample,
-not a measured rate. A 0.01% claim would need tens of thousands of comparisons
-across many people.
+`phase14` captured every press at both gains back to back, so placement is
+identical: genuine acceptance is the same at either gain, and the OTP gain
+keeps impostors lower. At the old gain one of the user's own fingers scored
+0.516 and would have passed the previous 0.50 threshold. 0.55 leaves 0.06
+above the worst impostor seen at the driver's gain.
+
+Each study is 704 cross-finger comparisons. Zero false accepts bounds the
+false-accept rate to roughly under 0.4% by the rule of three - a ceiling from
+a sample, not a measured rate. A 0.01% claim would need tens of thousands of
+comparisons across many people.
 
 Treat it as convenience authentication with a password behind it. Both PAM
 stacks use `sufficient`, so a failed or absent fingerprint always falls
@@ -85,11 +106,11 @@ unlocked from the initramfs, long before PAM exists.
 
 Two properties worth knowing:
 
-- **Accept rate depends on gallery coverage.** 0% at one template, ~40% at
-  ten, ~90% at twenty. Below about twenty the sensor is unreliable.
-- **The margin is thin by design.** Impostors peak at 0.438 against a 0.50
-  threshold, so there is no room to lower it to chase the last few percent of
-  presses.
+- **Accept rate depends on gallery coverage and on the sitting.** It climbs
+  with gallery size, and how far depends on how varied the enrolment presses
+  were: 93% at 25 templates in one sitting, around 40-50% in two others.
+- **The margin is thin.** The worst impostors sit 0.06 below the threshold,
+  so there is no room to lower it to chase the last few percent of presses.
 
 ## Layout
 
@@ -100,15 +121,17 @@ docs/               protocol notes recovered from the vendor binary
 probe/              Python hardware probes used to derive the protocol
 research/           one-off experiment runners from the RE phase
 tools/              offline analysis: matcher evaluation and unit tests
-phase*/             captured frames backing specific claims
+phase*/             study reports and logs backing specific claims; the raw
+                    frames are fingerprints and stay local (gitignored)
 RUN-ENROLL-DEBUG.sh enrol with live driver output
 RUN-VERIFY-DEBUG.sh verify repeatedly, showing the score for each press
 RUN-STUDY.sh        collect enrolment/impostor sets and score separation
 ```
 
-The driver itself is two files, applied to libfprint by `goodixspi.patch`:
+The driver itself is three files, applied to libfprint by `goodixspi.patch`:
 
-- `drivers/goodixspi.c` - bring-up, calibration, finger detection, capture
+- `drivers/goodixspi.c` - bring-up, OTP, calibration, finger detection, capture
+- `drivers/goodixspi_fdt.c` - the vendor's OTP and finger-detect arithmetic
 - `drivers/goodixspi_match.c` - conditioning, correlation, template storage
 
 ## Tests
@@ -118,17 +141,26 @@ tools/build-tests.sh
 ```
 
 Covers the stored-print encoding (round trip, absent flat-field reference,
-foreign payloads) and device construction - the latter because a malformed
-driver class aborts fprintd at startup for *every* reader on the machine.
+foreign payloads), the OTP and finger-detect arithmetic against tables that
+worked on the hardware, and device construction - the latter because a
+malformed driver class aborts fprintd at startup for *every* reader on the
+machine.
 
 `tools/build-ncc.sh` builds the matcher evaluation tool, which links the
 driver's own matcher so the numbers above come from shipping code.
 
+## Finger detection
+
+Press and lift both come from the sensor's finger-detect interrupt, armed
+the way the vendor driver arms it: per-part OTP calibration, a measured
+clear-platen baseline, and an up table rebuilt from a finger-present
+baseline before every lift. An earlier version polled frames for the lift
+because the up-arm "fired 23 ms after arming regardless of finger state";
+that was our sequence, not the part. See `docs/up-path-otp.md` and
+`phase12/fdt-otp.txt`.
+
 ## Known limits
 
-- **FDT interrupt-driven lift detection does not work.** The vendor's
-  finger-up path was reimplemented twice and never fired correctly; the driver
-  detects lift from image statistics instead. See `docs/up-path-2.md`.
 - **No adaptive enrolment.** The vendor accumulates up to 40 templates during
   normal use. libfprint has no mechanism for a driver to persist a template
   learned during verification, so the gallery is fixed at enrolment.

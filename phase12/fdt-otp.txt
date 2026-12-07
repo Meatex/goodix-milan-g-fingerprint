@@ -1,0 +1,76 @@
+== bring-up ==
+  chip id 0x002208A4
+  OTP CA A6 26 27 50 50 15 06 22 25 A0 2B 02 04 92 1B 84 00 B0 6A 0A 39 DA 25 0A 00 00 00 C0 6E 61 2F
+  OTP valid: True (checksum 3 (crc8, 23 bytes))
+  gain 0x00E0  fdtth 0x39
+
+== clear-platen reference (KEEP THE SENSOR CLEAR) ==
+  frame spread floor 586 (finger counts above 603)
+
+== calibration ==
+  old config (fdtth treated as 0, what the driver does today):
+    base (1 round(s), max diff 3): 0113 0118 014A 0151 014C 0155 0146 014B 012F 013A 0000 0000
+    down thresholds: 8989 8C8C A5A5 A8A8 A6A6 AAAA A3A3 A5A5 9700 9D00 0000 0000
+  vendor config (fdtth 0x39):
+    base (1 round(s), max diff 1): 0114 0117 014B 0151 014D 0156 0146 014B 012F 013A 0000 0000
+    down thresholds: 8A8A 8B8B A5A5 A8A8 A6A6 ABAB A3A3 A5A5 9700 9D00 0000 0000
+
+== idle control: nobody touches the sensor ==
+
+  [old config] armed for finger-down, platen clear, 8 s
+    -> 0 event(s) with nobody touching the sensor
+
+  [vendor OTP config] armed for finger-down, platen clear, 8 s
+    0x0082 read back 0x1580 before merge
+    -> 0 event(s) with nobody touching the sensor
+
+== cycle 1: up table via Milan_GetFdtUpReg (touch-detect) ==
+  >>> PRESS AND HOLD THE SENSOR, DO NOT LIFT UNTIL TOLD <<<
+  finger-down 0x0002 after 2084 ms
+  live 0xA2: 00A4 009A 00ED 00C8 00A2 00FE 00C2 00E6 00A9 00C6 0000 0000   0x00C8 = 0x035A
+  up thresholds: 378B 8686 37AF 9D9D 8A8A 37B8 9A9A 37AC 8D00 9C00 0000 0000
+  0x0082 read back 0x1380 before merge
+  armed for lift. KEEP HOLDING (6 s)
+  >>> LIFT YOUR FINGER NOW <<<
+    +  6666.4 ms  0x0200 FDT FINGER UP      spread 594 -> real lift  [after lift prompt]
+
+== cycle 2: up table via capture + Milan_FDTUpBaseCalib ==
+  >>> PRESS AND HOLD THE SENSOR, DO NOT LIFT UNTIL TOLD <<<
+  finger-down 0x0002 after 1389 ms
+  capture at OTP gain 0x00E0: spread 1179
+  min(live, scan): 007B 008A 00E4 00A1 00E9 00F8 00F1 00BF 00A8 009A 0000 0000   0x00C8 OR = 0x038B
+  up thresholds: 7676 7E7E 37AB 8989 37AD 37B5 37B1 9898 8D00 8600 0000 0000
+  0x0082 read back 0x1380 before merge
+  armed for lift. KEEP HOLDING (6 s)
+  >>> LIFT YOUR FINGER NOW <<<
+    +  6427.7 ms  0x0200 FDT FINGER UP      spread 593 -> real lift  [after lift prompt]
+
+== cycle 3: up table via Milan_GetFdtUpReg (touch-detect) ==
+  >>> PRESS AND HOLD THE SENSOR, DO NOT LIFT UNTIL TOLD <<<
+  finger-down 0x0002 after 967 ms
+  live 0xA2: 0093 00AF 00D9 00D6 00EF 0106 00D2 00A1 008C 0094 0000 0000   0x00C8 = 0x03C9
+  up thresholds: 8282 3790 37A5 A4A4 37B0 37BC A2A2 8989 7F00 8300 0000 0000
+  0x0082 read back 0x1380 before merge
+  armed for lift. KEEP HOLDING (6 s)
+  >>> LIFT YOUR FINGER NOW <<<
+    +  6669.1 ms  0x0200 FDT FINGER UP      spread 592 -> real lift  [after lift prompt]
+
+== cycle 4: up table via capture + Milan_FDTUpBaseCalib ==
+  >>> PRESS AND HOLD THE SENSOR, DO NOT LIFT UNTIL TOLD <<<
+  finger-down 0x0002 after 1268 ms
+  capture at OTP gain 0x00E0: spread 1155
+  min(live, scan): 0095 009D 00C5 00DA 00A9 00BF 00AC 00B1 00A0 00B0 0000 0000   0x00C8 OR = 0x03FF
+  up thresholds: 8383 8787 9B9B A6A6 8D8D 9898 8F8F 9191 8900 9100 0000 0000
+  0x0082 read back 0x1380 before merge
+  armed for lift. KEEP HOLDING (6 s)
+  >>> LIFT YOUR FINGER NOW <<<
+    +  6590.2 ms  0x0200 FDT FINGER UP      spread 589 -> real lift  [after lift prompt]
+
+== summary ==
+  idle down-arm events: old config 0, vendor config 0
+  cycle 1 [T]: down 2084 ms, spurious up 0, lift 666 ms after prompt
+  cycle 2 [C]: down 1389 ms, spurious up 0, lift 428 ms after prompt
+  cycle 3 [T]: down 967 ms, spurious up 0, lift 669 ms after prompt
+  cycle 4 [C]: down 1268 ms, spurious up 0, lift 590 ms after prompt
+
+  VERDICT: vendor OTP config gives clean FDT down AND up. Port it to the driver.

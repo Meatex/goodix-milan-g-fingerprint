@@ -1,0 +1,60 @@
+== correlation matching, 56 frames, flat-field corrected ==
+
+  best-of-gallery per probe frame:
+    own finger  : worst 0.150
+    other finger: best  0.451
+    zero-false-accept threshold 0.452 -> 47/56 frames verify (84%)
+
+  accept rate versus enrolment size, threshold 0.452:
+    gallery of  1:  7/53 probes verify ( 13%)
+    gallery of  2: 10/50 probes verify ( 20%)
+    gallery of  3: 12/47 probes verify ( 26%)
+    gallery of  4: 11/44 probes verify ( 25%)
+    gallery of  5: 12/41 probes verify ( 29%)
+    gallery of  6: 12/38 probes verify ( 32%)
+    gallery of  7:  9/35 probes verify ( 26%)
+    gallery of  8:  7/32 probes verify ( 22%)
+    gallery of  9:  7/31 probes verify ( 23%)
+    gallery of 10:  6/30 probes verify ( 20%)
+    gallery of 11:  8/29 probes verify ( 28%)
+    gallery of 12:  7/28 probes verify ( 25%)
+    gallery of 13:  8/27 probes verify ( 30%)
+    gallery of 14: 11/26 probes verify ( 42%)
+    gallery of 15: 11/25 probes verify ( 44%)
+    gallery of 16: 12/24 probes verify ( 50%)
+    gallery of 17: 12/23 probes verify ( 52%)
+    gallery of 18: 11/22 probes verify ( 50%)
+    gallery of 19: 10/21 probes verify ( 48%)
+    gallery of 20:  9/20 probes verify ( 45%)
+    gallery of 21:  8/19 probes verify ( 42%)
+    gallery of 22:  7/18 probes verify ( 39%)
+    gallery of 23:  6/17 probes verify ( 35%)
+    gallery of 24:  6/16 probes verify ( 38%)
+    gallery of 25:  6/15 probes verify ( 40%)
+    gallery of 26: 13/14 probes verify ( 93%)
+    gallery of 27: 12/13 probes verify ( 92%)
+    gallery of 28: 11/12 probes verify ( 92%)
+    gallery of 29: 10/11 probes verify ( 91%)
+    gallery of 30:  9/10 probes verify ( 90%)
+    gallery of 31:  8/ 9 probes verify ( 89%)
+    gallery of 32:  7/ 8 probes verify ( 88%)
+
+  margin: accept rate at gallery of 25 versus threshold
+    threshold 0.400:  73% accept, 11 impostor pairs over it
+    threshold 0.425:  60% accept, 5 impostor pairs over it
+    threshold 0.450:  40% accept, 1 impostor pairs over it
+    threshold 0.475:  40% accept, 0 impostor pairs over it
+    threshold 0.500:  27% accept, 0 impostor pairs over it
+    threshold 0.525:  27% accept, 0 impostor pairs over it
+    threshold 0.550:  27% accept, 0 impostor pairs over it
+    threshold 0.575:  27% accept, 0 impostor pairs over it
+    threshold 0.600:  27% accept, 0 impostor pairs over it
+    threshold 0.625:  27% accept, 0 impostor pairs over it
+    threshold 0.650:  27% accept, 0 impostor pairs over it
+    threshold 0.675:  27% accept, 0 impostor pairs over it
+    threshold 0.700:  27% accept, 0 impostor pairs over it
+
+  impostor evidence: 704 cross-finger pairs, mean 0.167, max 0.451
+  zero false accepts over 704 pairs bounds FAR to roughly under 0.4%,
+  which is a ceiling, not a measurement: a usable claim needs
+  thousands of comparisons across many fingers and people.

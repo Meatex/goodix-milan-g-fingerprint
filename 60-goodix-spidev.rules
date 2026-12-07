@@ -1,6 +1,0 @@
-# Bind the Goodix GXFP3200 SPI fingerprint sensor to spidev so userspace
-# (libfprint) can talk to it. spidev_probe() accepts devices bound via
-# driver_override because device_get_match_data() returns NULL for them.
-ACTION=="add", SUBSYSTEM=="spi", ENV{MODALIAS}=="acpi:GXFP3200:*", \
-  ATTR{driver_override}="spidev", \
-  RUN+="/bin/sh -c 'echo %k > /sys/bus/spi/drivers/spidev/bind'"

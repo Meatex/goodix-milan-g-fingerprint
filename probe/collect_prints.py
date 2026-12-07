@@ -45,6 +45,7 @@ from capture_image import (
 from fdt_calib import (
     DLCFG_TYPE2, FDT_DOWN, FDT_REGS, postprocess, read_fdt_base,
 )
+from otp_gain import derive_gain, otp_valid, read_otp
 
 CHIP = "/dev/gpiochip0"
 SPIDEV = "/dev/spidev0.0"
@@ -330,6 +331,36 @@ def main():
                 gx.write16(spi_fd, addr, value)
         gx.write16(spi_fd, 0x0124, 0x00FF)
 
+        # Capture gain(s). The driver captures at the OTP gain
+        # (Milan_ReadImage writes it to 0x005C before every frame), which is
+        # the default here. COLLECT_GAINS="0x0080,otp" captures every press at
+        # each listed gain back to back, into one subdirectory per gain: a
+        # paired comparison where finger placement is identical and only the
+        # gain differs. Frames at different gains never share a directory.
+        otp = read_otp(spi_fd)
+        otp_gain = derive_gain(otp)[0] if otp_valid(otp)[0] else 0
+        gains = []
+        for tok in os.environ.get("COLLECT_GAINS", "otp").split(","):
+            tok = tok.strip().lower()
+            gains.append((otp_gain or 0x0080) if tok == "otp" else int(tok, 16))
+        print("  capture gain(s): " + ", ".join(f"0x{gn:04X}" for gn in gains)
+              + f"  (OTP gain 0x{otp_gain:04X})", flush=True)
+
+        sets = []
+        for gn in gains:
+            outdir = OUTDIR if len(gains) == 1 else os.path.join(OUTDIR, f"g{gn:04X}")
+            os.makedirs(outdir, exist_ok=True)
+            gain_path = os.path.join(outdir, "gain.txt")
+            if os.path.exists(gain_path):
+                with open(gain_path) as fh:
+                    if int(fh.read(), 16) != gn:
+                        raise RuntimeError(f"{outdir} holds frames at another gain; "
+                                           "use a fresh directory")
+            else:
+                with open(gain_path, "w") as fh:
+                    fh.write(f"0x{gn:04X}\n")
+            sets.append((gn, outdir, {0x005C: gn}))
+
         print("  calibrating (KEEP SENSOR CLEAR)", flush=True)
         time.sleep(0.5)
         read_fdt_base(spi_fd)
@@ -344,7 +375,7 @@ def main():
         # the operator is in the loop, so prompt, and wait a fixed moment for
         # the finger to come off.
 
-        # Per-pixel flat-field reference.
+        # Per-pixel flat-field reference, one per gain.
         #
         # The vendor's engine applies a two-point piecewise-linear per-pixel
         # calibration before matching (docs/engine-adapter.md: PPLIB, kr[]/b[]
@@ -356,15 +387,18 @@ def main():
         # to 0.284 vs 0.229, so this is the single largest known gap.
         #
         # Capture it properly: several frames of the empty platen, averaged.
-        basedir = os.path.join(OUTDIR, "base")
-        os.makedirs(basedir, exist_ok=True)
-        base_path = os.path.join(basedir, "clear.bin")
-        if not os.path.exists(base_path):
-            print("\n  >>> KEEP THE SENSOR COMPLETELY CLEAR <<<", flush=True)
+        for gn, outdir, overrides in sets:
+            basedir = os.path.join(outdir, "base")
+            os.makedirs(basedir, exist_ok=True)
+            base_path = os.path.join(basedir, "clear.bin")
+            if os.path.exists(base_path):
+                continue
+            print(f"\n  >>> KEEP THE SENSOR COMPLETELY CLEAR (reference at 0x{gn:04X}) <<<",
+                  flush=True)
             time.sleep(2.0)
             clear = []
             for _ in range(8):
-                f = capture_once(spi_fd, int_fd, scramble=False)
+                f = capture_once(spi_fd, int_fd, scramble=False, overrides=overrides)
                 if f is not None and check_crc(f):
                     clear.append(f)
             if clear:
@@ -380,7 +414,11 @@ def main():
 
         print(f"\n  Collecting {count} frames for '{label}'.", flush=True)
         print("  Press firmly, and vary the position slightly each time -\n"
-              "  that is what real enrolment sees.\n", flush=True)
+              "  that is what real enrolment sees.", flush=True)
+        if len(sets) > 1:
+            print("  Each press is captured at every gain: HOLD STILL until told to lift.",
+                  flush=True)
+        print(flush=True)
 
         taken = 0
         attempts = 0
@@ -396,39 +434,45 @@ def main():
                 print(" no press seen, retrying", flush=True)
                 continue
 
-            burst = []
-            for _ in range(BURST):
-                f = capture_once(spi_fd, int_fd, scramble=False)
-                if f is not None and check_crc(f):
-                    burst.append(f)
-            if not burst:
+            # Alternate which gain goes first, so any settling of the finger
+            # during the press does not favour one of them.
+            order = sets if taken % 2 == 0 else sets[::-1]
+            bursts = {}
+            for gn, outdir, overrides in order:
+                burst = []
+                for _ in range(BURST):
+                    f = capture_once(spi_fd, int_fd, scramble=False, overrides=overrides)
+                    if f is not None and check_crc(f):
+                        burst.append(f)
+                bursts[gn] = burst
+            if not all(bursts.values()):
                 print(" bad frame, retrying", flush=True)
                 continue
-            frame = burst[0]
-
-            spread = frame_spread(frame)
 
             taken += 1
             attempts = 0
 
-            # Individual frames, for measuring what one capture is worth.
-            rawdir = os.path.join(OUTDIR, "single")
-            os.makedirs(rawdir, exist_ok=True)
-            with open(os.path.join(rawdir, f"{label}-{taken}.bin"), "wb") as fh:
-                fh.write(burst[0])
+            for gn, outdir, _ in sets:
+                burst = bursts[gn]
+                # Individual frames, for measuring what one capture is worth.
+                rawdir = os.path.join(outdir, "single")
+                os.makedirs(rawdir, exist_ok=True)
+                with open(os.path.join(rawdir, f"{label}-{taken}.bin"), "wb") as fh:
+                    fh.write(burst[0])
 
-            # And the averaged stack, in the same wire format so every tool
-            # downstream reads it unchanged.
-            path = os.path.join(OUTDIR, f"{label}-{taken}.bin")
-            with open(path, "wb") as fh:
-                fh.write(average_frames(burst))
-            print(f" captured {len(burst)} frames (spread {spread})"
-                  f" -> {os.path.basename(path)}", flush=True)
+                # And the averaged stack, in the same wire format so every
+                # tool downstream reads it unchanged.
+                path = os.path.join(outdir, f"{label}-{taken}.bin")
+                with open(path, "wb") as fh:
+                    fh.write(average_frames(burst))
+            print(" captured " + ", ".join(
+                f"0x{gn:04X} spread {frame_spread(bursts[gn][0])}" for gn, _, _ in sets),
+                flush=True)
 
             print("      lift your finger", flush=True)
             time.sleep(LIFT_PAUSE_S)
 
-        print(f"\n  Done. {taken} frames in {OUTDIR}", flush=True)
+        print(f"\n  Done. {taken} frames in " + ", ".join(d for _, d, _ in sets), flush=True)
     finally:
         g.set_values(rst_fd, mask=1, bits=0)
         for fd in (spi_fd, int_fd, rst_fd, chip_fd):
